@@ -261,4 +261,110 @@ begin
   end;
 end;
 
+
+
+procedure TfrmMain.rzpgcntrlModuleSortAndExeManagerChange(Sender: TObject);
+begin
+   if (rzpgcntrlModuleSortAndExeManager.ActivePage = rztbshtModuleEXE) and (lvModuleEXE.Items.Count = 0) then
+   begin
+     with TIniFile.Create(ExtractFilePath(ParamStr(0)) + 'config.ini') do
+     begin
+       var lstEXE := TStringList.Create();
+       ReadSectionValues('EXE', lstEXE);
+       for var I := 0 to lstExe.Count - 1 do
+       begin
+         var strText := lstExe.Strings[I];
+         with lvModuleEXE.Items.Add do
+         begin
+           Caption := strText.Split(['='])[0];
+           SubItems.Add(strText.Split(['='])[1].Split([';'])[1]);
+           SubItems.Add(strText.Split(['='])[1].Split([';'])[2]);
+           SubItems.Add(strText.Split(['='])[1].Split([';'])[3]);
+         end;
+       end;
+       lstEXE.Free;
+       Free;
+     end;
+   end;
+end;
+
+procedure TfrmMain.lvModuleEXEClick(Sender: TObject);
+begin
+  btnDelModuleEXE.Enabled := lvModuleEXE.SelCount <> 0;
+  btnModModuleEXE.Enabled := lvModuleEXE.SelCount <> 0;
+end;
+
+procedure TfrmMain.lvModuleEXEDblClick(Sender: TObject);
+begin
+  if lvModuleEXE.Selected <> nil then AddModuleExe(lvModuleEXE.Selected.Index);
+end;
+
+procedure TfrmMain.btnDelModuleEXEClick(Sender: TObject);
+begin
+  var strText := lvModuleEXE.Selected.Caption;
+  with TIniFile.Create(ExtractFilePath(ParamStr(0)) + 'config.ini') do
+  begin
+    DeleteKey('EXE', strText);
+    Free;
+  end;
+  lvModuleEXE.Selected.Delete;
+end;
+
+procedure TfrmMain.btnAddModuleEXEClick(Sender: TObject);
+begin
+  AddModuleExe(-1);
+end;
+
+procedure TfrmMain.btnModModuleEXEClick(Sender: TObject);
+begin
+  AddModuleExe(lvModuleEXE.Selected.Index);
+end;
+
+{ 添加修改 EXE }
+procedure TfrmMain.AddModuleExe(const iIndex : Integer);
+var
+  item: TListItem;
+begin
+  var frmAddModuleExe      := TfrmAddModuleExe.Create(nil);
+  try
+    frmAddModuleExe.Position := poScreenCenter;
+    frmAddModuleExe.Caption  := IfThen(iIndex = -1, '添加', '修改') + ' EXE 模块：';
+    if iIndex <> -1 then
+    begin
+      frmAddModuleExe.btnSelectEXE.Text := lvModuleEXE.Selected.Caption;
+      frmAddModuleExe.edt2.Text         := lvModuleEXE.Selected.SubItems[0];
+      frmAddModuleExe.edt3.Text         := lvModuleEXE.Selected.SubItems[1];
+      frmAddModuleExe.edt4.Text         := lvModuleEXE.Selected.SubItems[2];
+    end;
+
+    if frmAddModuleExe.ShowModal <> mrOK then Exit;
+
+    if (string(frmAddModuleExe.btnSelectEXE.Text).IsEmpty) or (string(frmAddModuleExe.edt2.Text).IsEmpty) or (string(frmAddModuleExe.edt3.Text).IsEmpty) or (string(frmAddModuleExe.edt4.Text).IsEmpty) then
+    begin
+      MyMSG(Handle, Ifthen(iIndex = -1, '添加', '修改') + ' EXE 模块，四个字段不能有空值');
+      Exit;
+    end;
+
+    { 保存到配置文件 }
+    var strText := Format('4;%s;%s;%s;',[frmAddModuleExe.edt2.Text,frmAddModuleExe.edt3.Text,frmAddModuleExe.edt4.Text]);
+    with TIniFile.Create(ExtractFilePath(ParamStr(0)) + 'config.ini') do
+    begin
+      WriteString('EXE', frmAddModuleExe.btnSelectEXE.Text, strText);
+      Free;
+    end;
+
+    { 更新界面 }
+    if iIndex = -1 then item := lvModuleEXE.Items.Add else item := lvModuleEXE.Selected;
+    with item do
+    begin
+     Caption := frmAddModuleExe.btnSelectEXE.Text;
+     SubItems.Add(frmAddModuleExe.edt2.Text);
+     SubItems.Add(frmAddModuleExe.edt3.Text);
+     SubItems.Add(frmAddModuleExe.edt4.Text);
+    end;
+  finally
+    frmAddModuleExe.free;
+  end;
+end;
+
 {$ENDREGION}

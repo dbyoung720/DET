@@ -197,6 +197,10 @@
         <DCCReference Include="uDll\uDllVCMFC.pas"/>
         <DCCReference Include="uTabView.pas"/>
         <DCCReference Include="uCommon.pas"/>
+        <DCCReference Include="uAddModuleExe.pas">
+            <Form>frmAddModuleExe</Form>
+            <FormType>dfm</FormType>
+        </DCCReference>
         <BuildConfiguration Include="Base">
             <Key>Base</Key>
         </BuildConfiguration>
@@ -225,13 +229,13 @@
                 </Excluded_Packages>
             </Delphi.Personality>
             <Deployment Version="5">
-                <DeployFile LocalName="..\bin\Win32\Release\det.exe" Configuration="Release" Class="ProjectOutput">
+                <DeployFile LocalName="..\bin\Win32\Debug\det.exe" Configuration="Debug" Class="ProjectOutput">
                     <Platform Name="Win32">
                         <RemoteName>det.exe</RemoteName>
                         <Overwrite>true</Overwrite>
                     </Platform>
                 </DeployFile>
-                <DeployFile LocalName="Win32\Debug\det.exe" Configuration="Debug" Class="ProjectOutput">
+                <DeployFile LocalName="..\bin\Win32\Release\det.exe" Configuration="Release" Class="ProjectOutput">
                     <Platform Name="Win32">
                         <RemoteName>det.exe</RemoteName>
                         <Overwrite>true</Overwrite>

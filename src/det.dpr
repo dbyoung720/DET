@@ -1,17 +1,22 @@
 program det;
+{$IF CompilerVersion >= 21.0}
+{$WEAKLINKRTTI ON}
+{$RTTI EXPLICIT METHODS([]) PROPERTIES([]) FIELDS([])}
+{$IFEND}
 
 uses
   uLogger in 'uLogger.pas',
   Vcl.Forms,
-  uMain       in 'uMain.pas' { frmMain  },
-  login       in 'login.pas' { frmLogin },
+  uMain in 'uMain.pas' {frmMain},
+  login in 'login.pas' {frmLogin},
   uProcessAPI in '..\plugins\delphi\pm\uProcessAPI.pas',
-  uDllDelphi  in 'uDll\uDllDelphi.pas',
-  uDllExe     in 'uDll\uDllExe.pas',
-  uDllVCDLG   in 'uDll\uDllVCDLG.pas',
-  uDllVCMFC   in 'uDll\uDllVCMFC.pas',
-  uTabView    in 'uTabView.pas',
-  uCommon     in 'uCommon.pas';
+  uDllDelphi in 'uDll\uDllDelphi.pas',
+  uDllExe in 'uDll\uDllExe.pas',
+  uDllVCDLG in 'uDll\uDllVCDLG.pas',
+  uDllVCMFC in 'uDll\uDllVCMFC.pas',
+  uTabView in 'uTabView.pas',
+  uCommon in 'uCommon.pas',
+  uAddModuleExe in 'uAddModuleExe.pas' {frmAddModuleExe};
 
 {$R *.res}
 

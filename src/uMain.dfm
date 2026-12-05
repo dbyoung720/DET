@@ -296,6 +296,58 @@ object frmMain: TfrmMain
     ParentBackground = False
     ShowCaption = False
     TabOrder = 2
+    object pnlWelcome: TPanel
+      Left = 0
+      Top = 0
+      Width = 703
+      Height = 650
+      Align = alClient
+      BevelOuter = bvNone
+      Caption = 'pnlWelcome'
+      Color = 2829099
+      ParentBackground = False
+      ShowCaption = False
+      TabOrder = 1
+      object lblTitle: TLabel
+        Left = 176
+        Top = 216
+        Width = 131
+        Height = 52
+        Caption = 'lblTitle'
+        Font.Charset = GB2312_CHARSET
+        Font.Color = clYellow
+        Font.Height = -40
+        Font.Name = 'Microsoft YaHei UI'
+        Font.Style = []
+        ParentFont = False
+      end
+      object lblTime: TLabel
+        Left = 176
+        Top = 274
+        Width = 131
+        Height = 52
+        Caption = 'lblTitle'
+        Font.Charset = GB2312_CHARSET
+        Font.Color = clWhite
+        Font.Height = -40
+        Font.Name = 'Microsoft YaHei UI'
+        Font.Style = []
+        ParentFont = False
+      end
+      object lblLoginUser: TLabel
+        Left = 176
+        Top = 332
+        Width = 131
+        Height = 52
+        Caption = 'lblTitle'
+        Font.Charset = GB2312_CHARSET
+        Font.Color = clLime
+        Font.Height = -40
+        Font.Name = 'Microsoft YaHei UI'
+        Font.Style = []
+        ParentFont = False
+      end
+    end
     object pnlConfig: TPanel
       Left = 0
       Top = 0
@@ -315,7 +367,7 @@ object frmMain: TfrmMain
         Width = 703
         Height = 650
         Hint = ''
-        ActivePage = rztbshtSystem
+        ActivePage = rztbshtModuleConfig
         Align = alClient
         BackgroundColor = 2829099
         Color = 2829099
@@ -338,7 +390,7 @@ object frmMain: TfrmMain
         TabColors.Shadow = 2829099
         TabColors.Unselected = 2829099
         TabHeight = 40
-        TabIndex = 3
+        TabIndex = 2
         TabOrder = 0
         TabSequence = tsReverse
         TabStyle = tsDoubleSlant
@@ -805,6 +857,7 @@ object frmMain: TfrmMain
             TextColors.Selected = clWhite
             TextColors.Unselected = clWhite
             UseGradients = False
+            OnChange = rzpgcntrlModuleSortAndExeManagerChange
             FixedDimension = 41
             object rztbshtModuleSort: TRzTabSheet
               Color = 2829099
@@ -914,32 +967,35 @@ object frmMain: TfrmMain
                 Columns = <
                   item
                     Caption = #21517#31216
-                    Width = 400
+                    Width = 470
                   end
                   item
                     Caption = #27169#22359
-                    Width = 400
-                  end
-                  item
-                    Caption = #31867#21517
                     Width = 300
                   end
                   item
+                    Caption = #31867#21517
+                    Width = 200
+                  end
+                  item
                     Caption = #26631#39064#21517
-                    Width = 400
+                    Width = 700
                   end>
                 Ctl3D = False
                 Font.Charset = GB2312_CHARSET
                 Font.Color = clWhite
-                Font.Height = -24
+                Font.Height = -16
                 Font.Name = #24494#36719#38597#40657
                 Font.Style = []
                 GridLines = True
+                Items.ItemData = {050000000000000000}
                 ReadOnly = True
                 RowSelect = True
                 ParentFont = False
                 TabOrder = 0
                 ViewStyle = vsReport
+                OnClick = lvModuleEXEClick
+                OnDblClick = lvModuleEXEDblClick
               end
               object pnlModuleEXE: TPanel
                 Left = 542
@@ -969,10 +1025,11 @@ object frmMain: TfrmMain
                   ImageName = 'addexe'
                   Images = vrtlmglstButton
                   Flat = True
+                  OnClick = btnAddModuleEXEClick
                 end
                 object btnDelModuleEXE: TSpeedButton
                   Left = 12
-                  Top = 80
+                  Top = 179
                   Width = 125
                   Height = 50
                   Caption = #21024#38500
@@ -981,6 +1038,20 @@ object frmMain: TfrmMain
                   Images = vrtlmglstButton
                   Enabled = False
                   Flat = True
+                  OnClick = btnDelModuleEXEClick
+                end
+                object btnModModuleEXE: TSpeedButton
+                  Left = 12
+                  Top = 97
+                  Width = 125
+                  Height = 50
+                  Caption = #20462#25913
+                  ImageIndex = 8
+                  ImageName = 'mod'
+                  Images = vrtlmglstButton
+                  Enabled = False
+                  Flat = True
+                  OnClick = btnModModuleEXEClick
                 end
               end
             end
@@ -1036,58 +1107,6 @@ object frmMain: TfrmMain
             TabOrder = 1
           end
         end
-      end
-    end
-    object pnlWelcome: TPanel
-      Left = 0
-      Top = 0
-      Width = 703
-      Height = 650
-      Align = alClient
-      BevelOuter = bvNone
-      Caption = 'pnlWelcome'
-      Color = 2829099
-      ParentBackground = False
-      ShowCaption = False
-      TabOrder = 1
-      object lblTitle: TLabel
-        Left = 176
-        Top = 216
-        Width = 131
-        Height = 52
-        Caption = 'lblTitle'
-        Font.Charset = GB2312_CHARSET
-        Font.Color = clYellow
-        Font.Height = -40
-        Font.Name = 'Microsoft YaHei UI'
-        Font.Style = []
-        ParentFont = False
-      end
-      object lblTime: TLabel
-        Left = 176
-        Top = 274
-        Width = 131
-        Height = 52
-        Caption = 'lblTitle'
-        Font.Charset = GB2312_CHARSET
-        Font.Color = clWhite
-        Font.Height = -40
-        Font.Name = 'Microsoft YaHei UI'
-        Font.Style = []
-        ParentFont = False
-      end
-      object lblLoginUser: TLabel
-        Left = 176
-        Top = 332
-        Width = 131
-        Height = 52
-        Caption = 'lblTitle'
-        Font.Charset = GB2312_CHARSET
-        Font.Color = clLime
-        Font.Height = -40
-        Font.Name = 'Microsoft YaHei UI'
-        Font.Style = []
-        ParentFont = False
       end
     end
   end
@@ -1925,6 +1944,78 @@ object frmMain: TfrmMain
               7C53ECD06187CC730F9AE18EF309F56FD0508368865B0000000049454E44AE42
               6082}
           end>
+      end
+      item
+        Name = 'mod'
+        SourceImages = <
+          item
+            Image.Data = {
+              89504E470D0A1A0A0000000D4948445200000020000000200806000000737A7A
+              F4000007DA4944415478DA9D570B5054D719FE2ECBF27E2831855D7CF0903634
+              02F28A413B831D3B24460925564B6AD28C56269399A41A9369531FA91A23D19A
+              3A36926733F5814E19058D5335820631A920B0BB3C9647041441161659C07DB0
+              3C76EFED39F7B17B014DA077B87B1EF7DEF37FFFF77FFF7F0E0CDC1783475F3F
+              F46C3A1737A99DB2306D3D64ED4C0C4FE71D76D23DE163DEE8BC27527E999EF3
+              665E58F4A2148AD30595E384BE3437794C7E39CEF5EA94317DDB78A751535174
+              78BBE196F62A9976CA9990007866FEE55CD71F5F5E161AAD0E722D4CFF2EDCBC
+              87554BE64EE1EF4245179E4B9B0B3958DA5EAAB88795E2BC74DDEE3623FFDF37
+              FAFEB32F7B01198EC9599028F75ABBEFBA7DF7ABA9681F1C81C3297849EF1AAD
+              0129896A99670CDFAFA6F3492A97214E04A2D119909CA8E2DFE344B6E6067AE3
+              1F277538BD2DDD9F0C4745162600F05EFB7EF9F0CEDC54B40E8CB8FCA18B566B
+              BB89A170694634C8A086184A59AC727B2FF24E01242D56CB08E01016E085FC53
+              B528DABE3C904CD81F0A600D05B08902B08B3E0A066B3402031CC38841168069
+              743DBCA79C4C0B74390180CA1D32F2131AE8854F0880E21DCB83C8CCF064000A
+              01C035DBD2F870181F8CB8A32D6B281846FC44F29693C559EEF1045D90CEE3C1
+              DE68ED18C0D1ADCB1E09C0E785F7AE59B76D4A411B0D81CC00EF912CA6920628
+              03497C08283006ACF88D96CE270ADAA04A63481B1EAC4457BB091B3262668B00
+              C6E10AA600C0377B6F9965DB0621043247DC00C4314385C550AABB9194A07627
+              3A2730A4ADED41A2A40DF2E3A5609010EA8BDE530508D39620BFE1FBBD9FD437
+              EF1633819300F865EF2933BFB391326077E731EF1135142E089011EB002718E2
+              C5C603920073D091F9C51418197B7B70880AF1864F693166DFD561FEEB9BD171
+              601FF65DFA76EF972DED7B68285C00B2F67C63FEF30602C06497ECB8559DA876
+              C55DD41A3F9F98409811C529C55C576B4042BC8A180722672BD15D5A8EC4D6CB
+              58F8D6DB18BE54044564141A8E1CC5116DD3FB273A3A774900FCB3767FF3E0A9
+              3815FA86ECB22A38B5780BA9C8483D483D86CC7134E02C073F1F4FA4440643AF
+              69858F52890D2FA621A0F8106CFA467826A4C1D8D989CA13A7B1A9ED8E0F5F05
+              05005787DE7A851422936D82D2B5B5D453B54CF582EC6AEB0C846A954B987496
+              25516DFFDE88CCB470745595A0F9FEE3C8DDB802FA16031EABB988C8D1FBA8FC
+              FC38CCF6319C34990E5CB6D9764A00029EDF7575F0CD5792719B84408A275D58
+              57DB2DC47442DA89B18E57B9A4CC12EBDE1E0CFC46EC5830740E114A2DE6ACF8
+              1017AAED300D5AA10E0940CB7BEF20B0E106357EF0DAE8C82E5A1525008199EF
+              5E19D84C00DC31D95D0AE60DD5F5F09E52DA39594C2803093C004630AE20820B
+              F28443F725160535409D9107B6E3635477AA61F4CA4441E175F41A7A61B89A7F
+              A8DDDAF357B2042D380E17805514C0CBC9E81818A6617489AD9617959A4F68CE
+              2D77D4D51B101FA7E6D3CF5BC12232D813CAC66388566A10FE4C1EB8B68F303E
+              D404C7AC25C83BC9A2B4CE130D95673FB50F35EE208B58C55AC0D215953C809D
+              A5A6E427C32689502ACAEEAAC6571691779673C2DFCB03C9118108E92C445C40
+              2DE6AFFE008EBB67E0EC2DC558F012349F2B82CDC2E22BEE451C3E9C17433EEC
+              11BD774A858802085AB9A3B4FFF5979278065C2A276D7D7D37EF29C7B8F777FA
+              B48E6823393E8C78EE01A5FE38A251890559FB31AA3F04A7A909EC9CA7D174B6
+              08160B0773540EFAA273F05A76F23CF2693F645BB2042078E5F692FBAFAD4F42
+              A7588824BF1B08D571946AD9C6C0B14EB4B5F462D5D32A28EA8F2286AB4444F6
+              7E8C68FF06D6D40847E852E88BCFC16CE53014B90EAACC2D387AA91DC7FEB482
+              AA794004C04D00F02C01F06A0E01306817E9E678BA1B88081751067846389E06
+              25C3C2DF6E81BAA7180BD90A44ADC983BDE620D87E3D1CAA656838F3152C249B
+              87A2D662D6AA2D1818F344C1F96694E43D4B371513159F1C002FC2E56F9C6ACE
+              5AFD5468C863FE02005648C4A66623626343C13959FE1305E142EDE7C4F0B79F
+              21D6A312D1EB3EC070D5018C1B1B817969A82BBC08F308A13D2607A1C4F31EBB
+              076E1B87515EA6EB2BFFE8A59F9325CD9301D0F3804F4844D2AF639FD97CD8CB
+              6FF61CCEB5F5CB0448522DD0D703E94F8620ACAB08A9FE1A44E7E4C15A71000E
+              A31E8AF969D09CFE1A16A2EF8E9FAC0693968BFF360FC030380A876DA8BFB5EC
+              E3AD439DBAB3100E24AC1C80EB4C20DE4A4C3DE9BA0AD6BAC4F96F6FF97DC6C6
+              D4DFAE87E5FA7E38FA1AE1119986EAC22BB0DA38FC4B633D71B173FCEFE45D8B
+              186BA7D88E4AB92F4F2D06138FE68A4718A72CF946CFF14BFF70DD2F8AB3F22F
+              63A020030E831E4C4C2AAA0AAFC132EC81633ADB3FBFBE37BE57A47914EE6338
+              878947F209001ED69F0C80176AEED29823B99BFEB03662E9AF307EE63978FE34
+              19374F7D07CB1883E3B5C39F5F3638E816FB40F494C5C3F6B2872CFE6317EFBD
+              C25319B175CDF3D5DB0FE6F9DA6E7F87BBFA267434B7C2D2D58EA2AA962F4A7A
+              1CF49031F403C61FE9DD8F3DA761090A9D17FBC66F5EF8DDAE77D7FF0CB72A6E
+              E056950666633FCEB7747F5176CF4C3D1F9CA9F1E902A0F487C42DC92A4B5FB1
+              E689B6EAF380413FE267EFBB72D3682DE8B68D9543109C74DE9FB6F1E902A0EA
+              9FB5302EA3EF7EEF9DD6116B7FF1D8C883331CC7D29A6E13BD1E9FA9E73301C0
+              D70972FB8B60A49492524C323C63E3D301200721A5E8E4FF72FF2FC3D2F53FAA
+              840E7662D777DC0000000049454E44AE426082}
+          end>
       end>
     Left = 192
     Top = 514
@@ -1970,6 +2061,11 @@ object frmMain: TfrmMain
         CollectionIndex = 7
         CollectionName = 'delexe'
         Name = 'delexe'
+      end
+      item
+        CollectionIndex = 8
+        CollectionName = 'mod'
+        Name = 'mod'
       end>
     ImageCollection = imgclctnButton
     Width = 32

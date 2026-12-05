@@ -7,7 +7,7 @@ uses
   Vcl.Graphics, Vcl.Controls, Vcl.Forms, Vcl.Dialogs, Vcl.TitleBarCtrls, Vcl.ExtCtrls,Vcl.BaseImageCollection, Vcl.ImageCollection,
   Vcl.VirtualImageList, Vcl.ImgList, Vcl.StdCtrls, Vcl.Menus, Vcl.Imaging.pngimage, Vcl.Mask, Vcl.WinXCtrls, Vcl.ComCtrls, Vcl.Buttons, Vcl.TabView,
   Data.DB, DBAccess, UniDacVcl,Uni, PostgreSQLUniProvider, InterBaseUniProvider, DB2UniProvider, ODBCUniProvider, OracleUniProvider, MySQLUniProvider, UniProvider, SQLServerUniProvider,
-  RzTabs, RzEdit, RzBtnEdt, uCommon, uLogger, uTabView;
+  RzTabs, RzEdit, RzBtnEdt, uCommon, uLogger, uTabView, uAddModuleExe;
 
 
 type
@@ -113,6 +113,7 @@ type
     dlgOpenLoginCheck: TOpenDialog;
     lblLoginUser: TLabel;
     btnExpand: TSpeedButton;
+    btnModModuleEXE: TSpeedButton;
     procedure tlbrpnl1CustomButtons0Click(Sender: TObject);
     procedure tlbrpnl1CustomButtons0Paint(Sender: TObject);
     procedure tlbrpnl1CustomButtons1Click(Sender: TObject);
@@ -142,6 +143,12 @@ type
     procedure btnModuleMoveSaveClick(Sender: TObject);
     procedure btnLoginCheckSaveClick(Sender: TObject);
     procedure btnLoginDLLButtonClick(Sender: TObject);
+    procedure rzpgcntrlModuleSortAndExeManagerChange(Sender: TObject);
+    procedure lvModuleEXEClick(Sender: TObject);
+    procedure btnAddModuleEXEClick(Sender: TObject);
+    procedure btnModModuleEXEClick(Sender: TObject);
+    procedure btnDelModuleEXEClick(Sender: TObject);
+    procedure lvModuleEXEDblClick(Sender: TObject);
   private
     FbExit : Boolean;
     { 当前激活的页签内容容器 }
@@ -182,6 +189,8 @@ type
     procedure UpdateModuleMoveButtonState;
     { 页签销毁之后 }
     procedure AfterTabFree;
+    { 添加修改 EXE}
+    procedure AddModuleExe(const iIndex : Integer);
   protected
     { 绘制非客户区 }
     procedure WMNCACTIVE(var msg: TWMNCActivate); message WM_NCACTIVATE;
@@ -718,6 +727,5 @@ begin
     DeleteObject(Rgn);
   end;
 end;
-
 
 end.
