@@ -36,7 +36,6 @@ object frmPicView: TfrmPicView
     Font.Style = []
     ParentBiDiMode = False
     Spacing = 0
-    ExplicitHeight = 25
   end
   object PanelToolBarHost: TPanel
     Left = 0
@@ -307,7 +306,6 @@ object frmPicView: TfrmPicView
     Align = alTop
     BevelOuter = bvNone
     TabOrder = 2
-    ExplicitTop = 95
     ExplicitWidth = 624
     object btnGo: TButton
       Left = 1184

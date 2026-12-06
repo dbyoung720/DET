@@ -16,6 +16,8 @@ const
   MAX_VIEW_PIXELS = 30000000;
   THUMB_STEPS: array[0..4] of Integer = (64, 96, 128, 160, 192);
   { ImageList 固定槽位数: 0=占位图, 1=文件夹图标, 2=磁盘图标, 3=上级目录图标, 4..=LRU 缩略图。 列表只加载可见项, ImageList 不再随文件数量无限增长。 }
+  { Dark palette: native VCL colors only, no VCL Styles / skins.
+    TColor is BGR ordered; the matching RGB values are in the comments. }
   PV_DARK_BG        = TColor($181818); { RGB(24, 24, 24)   main background }
   PV_DARK_BAR       = TColor($202020); { RGB(32, 32, 32)   menu / tool bar }
   PV_DARK_PANEL     = TColor($1C1C1C); { RGB(28, 28, 28)   panel headers }
@@ -304,11 +306,13 @@ type
     procedure ScrollBoxViewerResize(Sender: TObject);
     procedure TimerThumbsTimer(Sender: TObject);
     procedure TimerRepaintTimer(Sender: TObject);
+    { Virtual-TreeView grid plumbing (one node = one grid row) }
     procedure SetupVT(V: TVirtualStringTree);
     function VTCellW: Integer;
     function VTCellH: Integer;
     function VTCols(V: TVirtualStringTree): Integer;
     function VTRootCount(V: TVirtualStringTree; ATotal: Integer): Integer;
+    procedure ApplyVTRowHeight(V: TVirtualStringTree; ATotal: Integer);
     function VTItemAt(V: TVirtualStringTree; X, Y: Integer): Integer;
     function VTSelected(V: TVirtualStringTree): Integer;
     procedure VTSetSelected(V: TVirtualStringTree; AIndex: Integer);
@@ -488,7 +492,8 @@ uses Vcl.StdActnMenus;
 { ActionBar 子菜单项垂直间距 }
 
 type
-  { 菜单项未设 ImageIndex，GetImageSize 返回 (0,0)，VirtualImageList 尺寸无效； 直接覆盖 CalcBounds 增加控件高度，文字/图标按实际 Height 居中 }
+  { 菜单项未设 ImageIndex，GetImageSize 返回 (0,0)，VirtualImageList 尺寸无效；
+    直接覆盖 CalcBounds 增加控件高度，文字/图标按实际 Height 居中 }
   TPvMenuItem = class(TStandardMenuItem)
   protected
     procedure CalcBounds; override;
@@ -534,6 +539,8 @@ procedure TPvMenuItem.DrawSeparator(const Offset: Integer);
 var
   CY: Integer;
 begin
+  { VCL 原生 DrawSeparator 会画阴影线 + 高光线两条线，深色底上看着像三条；
+    这里只画一条深色线，且分隔线不再被拉高 }
   CY := ClientHeight div 2;
   Canvas.Pen.Color := PV_DARK_BORDER;
   Canvas.Pen.Width := 1;
@@ -548,7 +555,8 @@ begin
   OnGetPopupClass := PvGetPopupClass;
 end;
 
-procedure TPvMenuPopup.PvGetControlClass(Sender: TCustomActionBar; AnItem: TActionClient; var ControlClass: TCustomActionControlClass);
+procedure TPvMenuPopup.PvGetControlClass(Sender: TCustomActionBar;
+  AnItem: TActionClient; var ControlClass: TCustomActionControlClass);
 begin
   if ControlClass = TStandardMenuItem then
     ControlClass := TPvMenuItem;
@@ -835,7 +843,9 @@ var
   LFT: TFileTime;
   ST: TSystemTime;
 begin
-  { 文件与子目录在同一次 FindFirstFileW 遍历中取回 }
+  { 文件与子目录在同一次 FindFirstFileW 遍历中取回。
+    旧版分两次枚举, 33 万文件目录里 TDirectory.GetDirectories 会
+    为每个文件构造字符串, 单独就要近 1 秒。数组按倍增扩容。 }
   if IsDrivesRoot(ADir) then
   begin
     { 根目录: 只列出本机磁盘, 没有上级, 也没有文件 }
@@ -1050,7 +1060,7 @@ end;
 
 procedure TfrmPicView.LoadSettings;
 begin
-  FIniFile := ExtractFilePath(ParamStr(0)) + 'config.ini';
+  FIniFile := ChangeFileExt(Application.ExeName, '.ini');
   var Ini := TIniFile.Create(FIniFile);
   try
     FFolder := Ini.ReadString('General', 'LastFolder', TPath.GetPicturesPath);
@@ -1148,7 +1158,7 @@ begin
   if FTab <> nil then ActivateTab(FTab);
 end;
 
-{ 页签 }
+{  页签 }
 
 function TfrmPicView.AddTab(AMode: TTabMode; const AFolder, AFile: string): TTabInfo;
 begin
@@ -1365,8 +1375,7 @@ end;
 
 { 单一菜单条按条目 Tag 决定显隐: Tag bit0=浏览模式显示, bit1=查看模式显示。
   只改条目自己的 Visible, 不动 Action.Visible -- 后者会连带禁用快捷键,
-  例如浏览模式下若把"全屏"动作隐藏, F11 也会跟着失效。 
-}
+  例如浏览模式下若把"全屏"动作隐藏, F11 也会跟着失效。 }
 procedure TfrmPicView.ApplyMenuMode(AIsBrowse: Boolean);
 
   { 隐藏两端没有可见菜单项的分隔线, 避免模式切换后多条分隔线连成一片 }
@@ -1456,8 +1465,7 @@ begin
   NormalizeTopBars;
 end;
 
-{ Delphi 的 BUG。
-  强制顶部各条按 菜单栏-工具栏-页签栏-地址栏 的顺序排列。
+{ 强制顶部各条按 菜单栏-工具栏-页签栏-地址栏 的顺序排列。
   VCL 对 alTop 控件按 Top 排序, 全屏切换反复隐藏/显示后 MenuMain 的 Top
   会变得与工具栏相同甚至更大, 导致工具栏被排到菜单栏上方。 } 
 procedure TfrmPicView.NormalizeTopBars;
@@ -1497,7 +1505,7 @@ begin
   UpdateStatus;
 end;
 
-{ 列表与缩略图槽位 }
+{ ------------------------------------------------ 列表与缩略图槽位 }
 
 procedure TfrmPicView.ResetThumbSlots;
 begin
@@ -1536,6 +1544,46 @@ begin
     Result := 0
   else
     Result := (ATotal + VTCols(V) - 1) div VTCols(V);
+end;
+
+{ VTV 只在新建节点时把当时的 DefaultNodeHeight 写进节点, 事后修改
+  DefaultNodeHeight 只修正根节点, 已存在的节点仍然保留旧行高, 于是:
+    - 缩略图由小变大: 节点还是旧的小行高, 文件名绘制矩形被压成负高度, 名称整段消失;
+    - 缩略图由大变小时: 节点还是旧的大行高, 行间距不跟着缩小。
+  所以行高变了必须重建节点(清空后按新高度重新建出来), 并滚回原来最上面一行。 }
+procedure TfrmPicView.ApplyVTRowHeight(V: TVirtualStringTree; ATotal: Integer);
+var
+  N      : PVirtualNode;
+  KeepTop: Integer;
+begin
+  if V = nil then Exit;
+  
+  V.BeginUpdate;
+  try
+    N := V.GetFirst();
+    if (N <> nil) and (V.NodeHeight[N] <> VTCellH) then
+    begin
+      KeepTop := 0;
+      N := V.GetNodeAt(2, 0);
+      if N <> nil then KeepTop := Integer(N.Index);
+      V.RootNodeCount := 0;
+      V.DefaultNodeHeight := VTCellH;
+      V.RootNodeCount := VTRootCount(V, ATotal);
+      if KeepTop > 0 then
+      begin
+        N := VTNodeOfRow(V, KeepTop);
+        if N <> nil then V.ScrollIntoView(N, False);
+      end;
+    end
+    else
+    begin
+      { 行高没变(换目录/换页签): 只按当前列数重算行数 }
+      V.DefaultNodeHeight := VTCellH;
+      V.RootNodeCount := VTRootCount(V, ATotal);
+    end;
+  finally
+    V.EndUpdate;
+  end;
 end;
 
 function TfrmPicView.VTItemAt(V: TVirtualStringTree; X, Y: Integer): Integer;
@@ -1581,6 +1629,14 @@ begin
   Result := N;
 end;
 
+{ The visible row range must follow the scroll position.
+  GetFirstVisible() / GetLastVisible() are the wrong tools here: they
+  return the first/last node carrying the vsVisible state and know nothing
+  about scrolling, so the first row stayed 0 while the tree was scrolled
+  the 'visible range' cover all files and drove an endless submit/evict
+  thousands of rows down. GetNodeAt() maps a client coordinate through
+  FOffsetY, so it does honour scrolling: client Y = 0 is the viewport top,
+  client Y = ClientHeight-2 is the viewport bottom. }
 function TfrmPicView.VTVisibleRows(out AFirstRow, ALastRow: Integer): Boolean;
 var
   V: TVirtualStringTree;
@@ -1594,7 +1650,6 @@ begin
   if not V.HandleAllocated then Exit;
   N1 := V.GetNodeAt(2, 0);
   if N1 = nil then Exit;
-  
   AFirstRow := Integer(N1.Index);
   ALastRow := AFirstRow;
   if V.ClientHeight > 2 then
@@ -1621,11 +1676,9 @@ begin
   if FTab = nil then Exit;
   V := ThumbView;
   if not V.HandleAllocated then Exit;
-  
   Total := ItemOffset + Length(FTab.Files);
   if Total <= 0 then Exit;
   if not VTVisibleRows(FirstRow, LastRow) then Exit;
-  
   Cols := VTCols(V);
   AFrom := Max(0, FirstRow * Cols - Cols);
   ATo := Min(Total - 1, LastRow * Cols + Cols - 1 + Cols * THUMB_PREFETCH_ROWS);
@@ -1634,15 +1687,26 @@ end;
 
 procedure TfrmPicView.SetupVT(V: TVirtualStringTree);
 begin
-  V.NodeDataSize      := 0;
-  V.Indent            := 0;
-  V.TextMargin        := 0;
-  V.DefaultText       := '';
+  { TVirtualStringTree renders itself into an offscreen buffer and
+    scrolls by repainting internally: no comctl32 ScrollWindowEx blit,
+    no WM_ERASEBKGND, no ghost strips - the whole homegrown no-erase/
+    scroll-clean machinery becomes unnecessary. }
+  V.NodeDataSize := 0;
+  V.Indent := 0;
+  V.TextMargin := 0;
+  { VTV falls back to its DefaultText ('Node') for every
+    node when no OnGetText handler is assigned, and paints it at the
+    very left of each row - it peeked out from under the first grid
+    cell. The grid draws its own captions, so the fallback text is
+    not wanted. }
+  V.DefaultText := '';
   V.DefaultNodeHeight := VTCellH;
-  V.Header.Options    := V.Header.Options - [hoVisible];
-  V.Color             := 2105636;
+  V.Header.Options := V.Header.Options - [hoVisible];
+  V.Color := 2105636;
+  { Chrome-style dark selection so white captions stay readable }
   V.Colors.FocusedSelectionColor := RGB(30, 58, 95);
-  V.TreeOptions.PaintOptions     := V.TreeOptions.PaintOptions - [toShowTreeLines, toShowButtons, toShowHorzGridLines, toShowVertGridLines, toAlwaysHideSelection];
+  V.TreeOptions.PaintOptions := V.TreeOptions.PaintOptions - [toShowTreeLines,
+    toShowButtons, toShowHorzGridLines, toShowVertGridLines, toAlwaysHideSelection];
 end;
 
 function TfrmPicView.AllocSlot(AIndex: Integer): Integer;
@@ -1742,6 +1806,10 @@ begin
     Result := FPlaceholderIdx;
 end;
 
+{ One node = one grid row of up to VTCols cells; everything (image,
+  caption, selection) is painted here, replacing the old GETDISPINFO
+  plumbing. Painting a cell also queues its thumbnail request, the
+  same job the old OnData did. }
 procedure TfrmPicView.VTListPaintCell(Sender: TBaseVirtualTree; TargetCanvas: TCanvas; Node: PVirtualNode; Column: TColumnIndex; CellPaintMode: TVTCellPaintMode; CellRect: TRect; var ContentRect: TRect);
 var
   V: TVirtualStringTree;
@@ -1780,7 +1848,10 @@ begin
     S := ItemCaption(I);
     R := Rect(X0 + 2, CellRect.Top + FThumbSize + 6, X0 + VTCellW - 2, CellRect.Bottom);
     TargetCanvas.Brush.Style := bsClear;
-    DrawTextW(TargetCanvas.Handle, PWideChar(S), Length(S), R, DT_CENTER or DT_SINGLELINE or DT_NOPREFIX);
+    { 行高小于缩略图时(尺寸切换的中间态)绘制矩形上下颠倒, DrawText 什么都不会画,
+      这里直接跳过, 免得出现有图无名的空档 }
+    if R.Bottom > R.Top then
+      DrawTextW(TargetCanvas.Handle, PWideChar(S), Length(S), R, DT_CENTER or DT_SINGLELINE or DT_NOPREFIX);
     TargetCanvas.Brush.Style := bsSolid;
     QueueThumbData(I);
   end;
@@ -1791,7 +1862,8 @@ var
   J: Integer;
   T: UInt64;
 begin
-  { 记录本轮绘制过的索引; 定时器按连续簇取真正的可见区间, 避免把滚动前后两段相差 20 万的索引合并成一个巨型范围。 }
+  { 记录本轮绘制过的索引; 定时器按连续簇取真正的可见区间,
+    避免把滚动前后两段相差 20 万的索引合并成一个巨型范围。 }
   if FRebuilding or FClosing or (FTab = nil) or (FThumbEngine = nil) then Exit;
   J := AIndex - ItemOffset;
   if (J < 0) or (J > High(FTab.Files)) then Exit;
@@ -1824,21 +1896,23 @@ begin
     if (Keys[I] < AFrom) or (Keys[I] > ATo) then FThumbRequested.Remove(Keys[I]);
 end;
 
+{ VTV hints are per node; the grid has several cells per node, so
+  resolve the cell from the current mouse position. }
 procedure TfrmPicView.VTGetHint(Sender: TBaseVirtualTree; Node: PVirtualNode; Column: TColumnIndex; var LineBreakStyle: TVTTooltipLineBreakStyle; var HintText: string);
 var
   V: TVirtualStringTree;
   P: TPoint;
   I, Ofs: Integer;
 begin
-  if FTab = nil then  Exit;
-  
+  if FTab = nil then
+    Exit;
   V := Sender as TVirtualStringTree;
   P := V.ScreenToClient(Mouse.CursorPos);
   I := VTItemAt(V, P.X, P.Y);
-  if I < 0 then Exit;
-  
+  if I < 0 then
+    Exit;
   LineBreakStyle := hlbForceMultiLine;
-  Ofs            := ItemOffset;
+  Ofs := ItemOffset;
   if (V = lvBrowse) and (I < Ofs) and (I < Length(FTab.Folders)) then
     HintText := FTab.Folders[I].Name + #13#10 + FTab.Folders[I].Path
   else
@@ -1917,6 +1991,8 @@ begin
     if FThumbRequested.TryGetValue(G, T) and (GetTickCount64 - T < 700) then Continue;
     if FThumbEngine.PendingCount > 96 then
     begin
+      { engine queue saturated: keep FNeedSubmit set so the next timer
+        tick retries instead of silently dropping the remaining items }
       FNeedSubmit := True;
       Break;
     end;
@@ -1935,6 +2011,8 @@ var
   I, Ofs, Total: Integer;
 begin
   if (FTab = nil) or (FThumbEngine = nil) then Exit;
+  { new folder / size / tab: invalidate everything the background
+    thread may still produce }
   FThumbEngine.Reset;
   FThumbGen := FThumbEngine.Generation;
   ResetThumbSlots;
@@ -1945,6 +2023,8 @@ begin
   V            := ThumbView;
   Ofs          := ItemOffset;
   Total        := Ofs + Length(FTab.Files);
+  { The image list is built once; only a size change rebuilds it.
+    Slot positions are fixed, so loaded thumbnails survive. }
   if (L.Count <> THUMB_RESERVED + THUMB_SLOTS) or (L.Width <> FThumbSize) or (L.Height <> FThumbSize) then
   begin
     L.Clear;
@@ -1987,8 +2067,16 @@ begin
   FRebuilding := True;
   FChangedIdx.Clear;
   try
-    V.DefaultNodeHeight := VTCellH;
-    V.RootNodeCount := VTRootCount(V, Total);
+    { 行高或列数变了要重建节点, 见 ApplyVTRowHeight 的说明 }
+    ApplyVTRowHeight(V, Total);
+    { The node count alone is not a repaint trigger: when the new
+      folder happens to have the same number of grid rows as the old
+      one, VTV keeps its node structure and never invalidates, so
+      the stale row of the previous folder stays on screen (only the
+      nodes whose thumbnail arrived were repainted). The explicit
+      invalidation below redraws every visible cell from the new item
+      list, in one buffered pass, so no pixel of the old folder
+      survives the switch. }
     VTSetSelected(V, -1);
   finally
     FRebuilding := False;
@@ -2013,6 +2101,8 @@ begin
       end;
     FNeedSubmit := True;
   end;
+  { TVirtualStringTree reports the exact visible range directly;
+    the old GETDISPINFO histogram heuristics are gone with it. }
   if VTVisibleRange(NewFrom, NewTo) then
     if (NewFrom <> FVisibleFrom) or (NewTo <> FVisibleTo) then
     begin
@@ -2040,6 +2130,7 @@ begin
   if not V.HandleAllocated then Exit;
   if not VTVisibleRows(FirstRow, LastRow) then Exit;
   Cols := VTCols(V);
+  { Only rows actually visible are touched. }
   N := V.GetNodeAt(2, 0);
   while (N <> nil) and (Integer(N.Index) <= LastRow) do
   begin
@@ -2089,10 +2180,11 @@ var
 begin
   Result := nil;
   for T in FTabs do
-    if (T.Mode = tmBrowse) and SameText(T.Folder, AFolder) then Exit(T);
-	
+    if (T.Mode = tmBrowse) and SameText(T.Folder, AFolder) then
+      Exit(T);
   for T in FTabs do
-    if T.Mode = tmBrowse then Exit(T);
+    if T.Mode = tmBrowse then
+      Exit(T);
 end;
 
 function TfrmPicView.ItemOffset: Integer;
@@ -2145,7 +2237,6 @@ begin
   else
     Exit;
   end;
-  
   Key := 0;
   if Total <= 0 then
     I := -1
@@ -2154,7 +2245,6 @@ begin
     if I < 0 then I := 0;
     if I > Total - 1 then I := Total - 1;
   end;
-  
   if I <> VTSelected(V) then
   begin
     VTSetSelected(V, I);
@@ -2175,17 +2265,20 @@ var
   Total: Integer;
 begin
   V := Sender as TVirtualStringTree;
-  V.DefaultNodeHeight := VTCellH;
   if FTab = nil then Exit;
   
   Total := ItemOffset + Length(FTab.Files);
-  V.RootNodeCount := VTRootCount(V, Total);
+  { Absolute item indices survive a column-count change: only the
+    node grid is recomputed. 缩略图尺寸刚改过时行高也要一并重建。 }
+  ApplyVTRowHeight(V, Total);
 end;
 
 procedure TfrmPicView.lvBrowseMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
 var
   I: Integer;
 begin
+  { Owner-draw grid: both buttons select the item under the cursor;
+    opening is uniformly handled in OnDblClick / popup menu / Enter. }
   if (FTab = nil) or (FTab.Mode <> tmBrowse) then Exit;
   I := VTItemAt(lvBrowse, X, Y);
   if (I < 0) or (I = FSelBrowse) then Exit;
@@ -2220,10 +2313,12 @@ procedure TfrmPicView.miPbOpenFolderClick(Sender: TObject);
 var
   I: Integer;
 begin
-  if (FTab = nil) or (FTab.Mode <> tmBrowse) then Exit;
+  if (FTab = nil) or (FTab.Mode <> tmBrowse) then
+    Exit;
 	
   I := FSelBrowse;
-  if I < 0 then Exit;
+  if I < 0 then
+    Exit;
 	
   NavigateToFolder(I);
 end;
@@ -2252,7 +2347,7 @@ begin
   Msg.Result := 0;
 end;
 
-{ 模式显示 }
+{  模式显示 }
 
 procedure TfrmPicView.ShowBrowseTab;
 begin
@@ -2281,14 +2376,15 @@ end;
 
 procedure TfrmPicView.UpdateCaption;
 begin
-  if FTab = nil then Caption := APP_TITLE
+  if FTab = nil then
+    Caption := APP_TITLE
   else if FTab.Mode = tmBrowse then
     Caption := APP_TITLE + ' - 浏览 - ' + FolderDisplayName(FTab.Folder)
   else
     Caption := APP_TITLE + ' - 查看 - ' + FTab.CurrentPath;
 end;
 
-{ 图像查看 }
+{  图像查看 }
 
 procedure TfrmPicView.PrevImage(ALoop: Boolean);
 begin
@@ -2300,7 +2396,6 @@ begin
     if not ALoop then Exit;
     FTab.Index := Length(FTab.Files);
   end;
-  
   Dec(FTab.Index);
   FreeAndNil(FTab.Wic);
   FreeAndNil(FTab.Base);
@@ -2323,7 +2418,6 @@ begin
     if not ALoop then Exit;
     FTab.Index := -1;
   end;
-  
   Inc(FTab.Index);
   FreeAndNil(FTab.Wic);
   FreeAndNil(FTab.Base);
@@ -2502,7 +2596,7 @@ end;
 
 procedure TfrmPicView.UpdateInfo;
 var
-  E   : string;
+  E: string;
   W, H: Integer;
 begin
   if (FTab = nil) or (FTab.Index < 0) or (FTab.Index > High(FTab.Files)) then Exit;
@@ -2599,7 +2693,7 @@ begin
   end;
 end;
 
-{ 全屏与幻灯片 }
+{  全屏与幻灯片 }
 
 procedure TfrmPicView.FlashHint(const AText: string);
 begin
@@ -2664,7 +2758,7 @@ begin
   PanelHint.Visible := False;
 end;
 
-{ 鼠标与键盘 }
+{  鼠标与键盘 }
 
 procedure TfrmPicView.FormMouseWheel(Sender: TObject; Shift: TShiftState; WheelDelta: Integer; MousePos: TPoint; var Handled: Boolean);
 begin
@@ -2690,8 +2784,8 @@ end;
 
 procedure TfrmPicView.ImageMainMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
 begin
-  if Button <> mbLeft then Exit;
-  
+  if Button <> mbLeft then
+    Exit;
   FDragging := True;
   FDragLast := Mouse.CursorPos;
 end;
@@ -2724,7 +2818,8 @@ end;
 procedure TfrmPicView.ImageMainDblClick(Sender: TObject);
 begin
   { 查看模式下双击图片: 关闭当前查看页签, 回到浏览模式 }
-  if (FTab <> nil) and (FTab.Mode = tmView) then CloseActiveTab;
+  if (FTab <> nil) and (FTab.Mode = tmView) then
+    CloseActiveTab;
 end;
 
 procedure TfrmPicView.ScrollBoxViewerResize(Sender: TObject);
@@ -2819,10 +2914,10 @@ end;
 
 procedure TfrmPicView.WMDropFiles(var Msg: TMessage);
 var
-  HD : HDROP;
+  HD: HDROP;
   Cnt: Integer;
   Buf: array[0..MAX_PATH] of Char;
-  S  : string;
+  S: string;
 begin
   HD := HDROP(Msg.WParam);
   try
@@ -2842,7 +2937,8 @@ begin
   Msg.Result := 0;
 end;
 
-procedure TfrmPicView.PvMenuItemMeasure(Sender: TObject; ACanvas: TCanvas; var Width, Height: Integer);
+procedure TfrmPicView.PvMenuItemMeasure(Sender: TObject; ACanvas: TCanvas;
+  var Width, Height: Integer);
 begin
   { 分隔线少加一些，避免过高 }
   if (Sender is TMenuItem) and (TMenuItem(Sender).Caption = '-') then
@@ -2864,13 +2960,14 @@ begin
   end;
 end;
 
-procedure TfrmPicView.PvMenuItemDraw(Sender: TObject; ACanvas: TCanvas; ARect: TRect; State: TOwnerDrawState);
+procedure TfrmPicView.PvMenuItemDraw(Sender: TObject; ACanvas: TCanvas;
+  ARect: TRect; State: TOwnerDrawState);
 var
-  It     : TMenuItem;
+  It: TMenuItem;
   LImages: TCustomImageList;
-  S, K   : string;
-  R, KR  : TRect;
-  CY     : Integer;
+  S, K: string;
+  R, KR: TRect;
+  CY: Integer;
 begin
   if not (Sender is TMenuItem) then Exit;
   It := TMenuItem(Sender);
@@ -2902,8 +2999,10 @@ begin
   end;
 
   LImages := It.GetImageList;
-  if (LImages <> nil) and (It.ImageIndex >= 0) and (It.ImageIndex < LImages.Count) then
-    LImages.Draw(ACanvas, ARect.Left + 26, CY - LImages.Height div 2, It.ImageIndex, It.Enabled);
+  if (LImages <> nil) and (It.ImageIndex >= 0) and
+     (It.ImageIndex < LImages.Count) then
+    LImages.Draw(ACanvas, ARect.Left + 26, CY - LImages.Height div 2,
+      It.ImageIndex, It.Enabled);
 
   if odDisabled in State then
     ACanvas.Font.Color := PV_DARK_TEXT_DIM
@@ -2920,24 +3019,28 @@ begin
     K := ShortCutToText(It.ShortCut);
     KR.Left := KR.Right - 96;
     ACanvas.Brush.Style := bsClear;
-    DrawTextW(ACanvas.Handle, PWideChar(K), Length(K), KR, DT_RIGHT or DT_VCENTER or DT_SINGLELINE or DT_NOPREFIX);
+    DrawTextW(ACanvas.Handle, PWideChar(K), Length(K), KR,
+      DT_RIGHT or DT_VCENTER or DT_SINGLELINE or DT_NOPREFIX);
     R.Right := KR.Left - 6;
   end;
 
   S := StringReplace(It.Caption, '&', '', [rfReplaceAll]);
   ACanvas.Brush.Style := bsClear;
-  DrawTextW(ACanvas.Handle, PWideChar(S), Length(S), R, DT_LEFT or DT_VCENTER or DT_SINGLELINE or DT_NOPREFIX or DT_END_ELLIPSIS);
+  DrawTextW(ACanvas.Handle, PWideChar(S), Length(S), R,
+    DT_LEFT or DT_VCENTER or DT_SINGLELINE or DT_NOPREFIX or DT_END_ELLIPSIS);
   ACanvas.Brush.Style := bsSolid;
 end;
 
-procedure TfrmPicView.PvToolBarDraw(Sender: TToolBar; Button: TToolButton; State: TCustomDrawState; var DefaultDraw: Boolean);
+procedure TfrmPicView.PvToolBarDraw(Sender: TToolBar; Button: TToolButton;
+  State: TCustomDrawState; var DefaultDraw: Boolean);
 var
   C: TCanvas;
   R: TRect;
 begin
   DefaultDraw := False;
   C := Sender.Canvas;
-  R := Rect(Button.Left, Button.Top, Button.Left + Button.Width, Button.Top + Button.Height);
+  R := Rect(Button.Left, Button.Top, Button.Left + Button.Width,
+    Button.Top + Button.Height);
 
   C.Brush.Style := bsSolid;
   if (cdsSelected in State) or Button.Down or (cdsChecked in State) then
@@ -2965,9 +3068,12 @@ begin
     Exit;
   end;
 
-  if (Sender.Images <> nil) and (Button.ImageIndex >= 0) and  (Button.ImageIndex < Sender.Images.Count) then
+  if (Sender.Images <> nil) and (Button.ImageIndex >= 0) and
+     (Button.ImageIndex < Sender.Images.Count) then
   begin
-    Sender.Images.Draw(C, R.Left + 4, (R.Top + R.Bottom - Sender.Images.Height) div 2, Button.ImageIndex, Button.Enabled);
+    Sender.Images.Draw(C, R.Left + 4,
+      (R.Top + R.Bottom - Sender.Images.Height) div 2,
+      Button.ImageIndex, Button.Enabled);
     R.Left := R.Left + Sender.Images.Width + 6;
   end;
 
@@ -2985,7 +3091,8 @@ begin
     else
       C.Font.Color := clWhite;
     C.Brush.Style := bsClear;
-    DrawTextW(C.Handle, PWideChar(Button.Caption), Length(Button.Caption), R, DT_CENTER or DT_VCENTER or DT_SINGLELINE or DT_NOPREFIX or DT_END_ELLIPSIS);
+    DrawTextW(C.Handle, PWideChar(Button.Caption), Length(Button.Caption), R,
+      DT_CENTER or DT_VCENTER or DT_SINGLELINE or DT_NOPREFIX or DT_END_ELLIPSIS);
     C.Brush.Style := bsSolid;
   end;
 end;
@@ -3009,9 +3116,11 @@ begin
       P.ParentBackground := False;
       P.StyleElements := [];
       P.Font.Color := clWhite;
-      if (P = PanelRightHead) or (P = PanelBrowseHead) or (P = PanelThumbsHead) then
+      if (P = PanelRightHead) or (P = PanelBrowseHead) or
+         (P = PanelThumbsHead) then
         P.Color := PV_DARK_PANEL
-      else if (P = PanelToolBarHost) or (P = PanelTabs) or (P = PanelAddress) then
+      else if (P = PanelToolBarHost) or (P = PanelTabs) or
+              (P = PanelAddress) then
         P.Color := PV_DARK_BAR
       else
         P.Color := PV_DARK_BG;
@@ -3039,6 +3148,12 @@ begin
     end;
   end;
 
+  { ActionMainMenuBar / submenu:
+    'Platform Default' paints menus through uxtheme and ignores ColorMap,
+    so switch the ActionManager to the built-in 'Standard' action-bar style,
+    whose menu bar, popup and items are all drawn from ColorMap.
+    This is NOT a VCL Style / skin. Setting Style also recreates ColorMap,
+    so do it BEFORE assigning the colors below. }
   ActionManager1.Style := StandardStyle;
   MenuMain.OnGetPopupClass := PvMenuGetPopupClass;
   MenuMain.HorzMargin := PV_MENU_HORZ_MARGIN;  { 菜单条/下拉弹窗整体离左边缘 }
@@ -3082,10 +3197,10 @@ begin
   lvBrowse.Colors.FocusedSelectionColor := PV_DARK_ACCENT;
   lvThumbs.Colors.FocusedSelectionColor := PV_DARK_ACCENT;
   ScrollBoxViewer.Color := PV_DARK_BAR;
-  PanelHint.Color       := PV_DARK_BG;
-  vleInfo.Color         := PV_DARK_SURFACE;
-  vleInfo.FixedColor    := PV_DARK_BAR;
-  vleInfo.Font.Color    := clWhite;
+  PanelHint.Color := PV_DARK_BG;
+  vleInfo.Color := PV_DARK_SURFACE;
+  vleInfo.FixedColor := PV_DARK_BAR;
+  vleInfo.Font.Color := clWhite;
   StatusBar1.Font.Color := clWhite;
 
   SetupDarkPopup(PopupMenuBrowse);
@@ -3136,6 +3251,8 @@ var
   end;
 
 begin
+  { Optional helper for native controls. If these private uxtheme ordinals
+    are missing on a Windows build, the self-drawn dark theme above still works. }
   if not TOSVersion.Check(10) then Exit;
   H := GetModuleHandle('uxtheme.dll');
   if H = 0 then Exit;
@@ -3150,6 +3267,7 @@ begin
       AllowDarkModeForWindow(Handle, True);
     if Assigned(FlushMenuThemes) then FlushMenuThemes;
   except
+    { silently ignore: undocumented APIs are best-effort only }
   end;
 end;
 
@@ -3219,37 +3337,42 @@ begin
     if cbPath.Items.IndexOf(FFolder) < 0 then
       cbPath.Items.Insert(0, FFolder);
   S := '';
-  if ParamCount > 0 then S := ParamStr(1);
+  if ParamCount > 0 then
+    S := ParamStr(1);
   if (S <> '') and TFile.Exists(S) then
     D := ExtractFileDir(S)
   else if (S <> '') and TDirectory.Exists(S) then
     D := S
-  else if (FFolder <> '') and (not IsDrivesRoot(FFolder)) and  TDirectory.Exists(FFolder) then
+  else if (FFolder <> '') and (not IsDrivesRoot(FFolder)) and
+          TDirectory.Exists(FFolder) then
     D := FFolder        { 没有命令行参数: 直接打开上次关闭时保存的目录 }
   else
     D := DRIVES_ROOT;   { 根目录: 本机磁盘 }
-  if (D <> DRIVES_ROOT) and (not TDirectory.Exists(D)) then D := DRIVES_ROOT;
+  if (D <> DRIVES_ROOT) and (not TDirectory.Exists(D)) then
+    D := DRIVES_ROOT;
 
   { 启动时永远是缩略图浏览模式 }
   T := AddTab(tmBrowse, D, '');
   T.CanClose := False;   { 启动浏览页签为根页签, 不允许关闭 }
   ActivateTab(T);
 
-  if (S <> '') and TFile.Exists(S) then OpenViewTab(D, S);
+  if (S <> '') and TFile.Exists(S) then
+    OpenViewTab(D, S);
 end;
 
 procedure TfrmPicView.FormDestroy(Sender: TObject);
 var
   T: TTabInfo;
 begin
-  FClosing             := True;
-  TimerThumbs.Enabled  := False;
+  FClosing := True;
+  TimerThumbs.Enabled := False;
   TimerRepaint.Enabled := False;
-  TimerSlide.Enabled   := False;
-  TimerHint.Enabled    := False;
+  TimerSlide.Enabled := False;
+  TimerHint.Enabled := False;
   SaveSettings;
   FTab := nil;
-  for T in FTabs do T.Free;
+  for T in FTabs do
+    T.Free;
   FTabs.Clear;
   FTabs.Free;
   FreeAndNil(FThumbEngine);
@@ -3293,11 +3416,12 @@ begin
   if (I >= 0) and (I < Ofs) and (I < Length(FTab.Folders)) then
   begin
     FSelectedFolderPath := FTab.Folders[I].Path;
-    FTab.Index          := -1;
+    FTab.Index := -1;
+    { selection only: opening is handled by double-click / popup menu
+      / Enter key }
     UpdateStatus;
     Exit;
   end;
-  
   FSelectedFolderPath := '';
   FTab.Index := I - Ofs;
   if (FTab.Index < 0) or (FTab.Index > High(FTab.Files)) then FTab.Index := -1;
@@ -3405,9 +3529,9 @@ end;
 
 procedure TfrmPicView.actCloseAllExecute(Sender: TObject);
 var
-  D   : string;
+  D: string;
   Keep: TTabInfo;
-  I   : Integer;
+  I: Integer;
 begin
   Keep := nil;
   for I := 0 to FTabs.Count - 1 do
@@ -3595,8 +3719,6 @@ end;
 
 procedure TfrmPicView.actFullScreenExecute(Sender: TObject);
 begin
-  Exit;
-
   if (FTab = nil) or (FTab.Mode <> tmView) then
   begin
     actFullScreen.Checked := False;
@@ -3687,7 +3809,8 @@ begin
     on Ex: Exception do
       ShowMessage('保存失败: ' + Ex.Message);
   end;
-  if Bmp <> FTab.Base then Bmp.Free;
+  if Bmp <> FTab.Base then
+    Bmp.Free;
 end;
 
 procedure TfrmPicView.actCopyImageExecute(Sender: TObject);
