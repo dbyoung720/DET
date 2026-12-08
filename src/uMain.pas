@@ -148,8 +148,9 @@ type
     procedure btnDelModuleEXEClick(Sender: TObject);
     procedure lvModuleEXEDblClick(Sender: TObject);
   private
-    FbExit  : Boolean;
-    Ffactor : Double;
+    FbExit          : Boolean;
+    { 模块面板当前是否展开 }
+    FModuleExpanded : Boolean;
     { 当前激活的页签内容容器 }
     function  ActivePage: TTabPage;
     { 模块页签数量（不含参数配置页签） }
@@ -190,13 +191,21 @@ type
     procedure AfterTabFree;
     { 添加修改 EXE}
     procedure AddModuleExe(const iIndex : Integer);
+    { 把 96 DPI 下的设计像素换算成当前 DPI 的像素 }
+    function  ScalePx(const AValue: Integer): Integer;
+    { 按当前展开状态 + 当前 DPI 应用模块面板宽度 }
+    procedure ApplyModulePanelWidth;
+    { 设置模块面板的展开 / 折叠 }
+    procedure SetModuleExpanded(const AValue: Boolean);
+    { 重算页签条右侧要为标题栏按钮预留的宽度 }
+    procedure UpdateTabViewRightMargin;
+    { 屏幕 DPI 变化之后重新对齐按像素写死的宽度 }
+    procedure FormAfterMonitorDpiChanged(Sender: TObject; OldDPI, NewDPI: Integer);
   protected
     { 绘制非客户区 }
     procedure WMNCACTIVE(var msg: TWMNCActivate); message WM_NCACTIVATE;
     { 销毁所有的 DLL Form 模块 }
     procedure WMFREEALLDLLFORM(var msg: TMessage); message WM_FREEALLDLLFORM;
-    { 感知屏幕 DPI 的变化 }
-    procedure WMDpiChanged(var Msg: TMessage); message WM_DPICHANGED;
   end;
 
 var
@@ -219,15 +228,17 @@ begin
   Application.Title     := strTitle;
   lblTitle.Caption      := strTitle;
   trycnModule.Hint      := strTitle;
-  CustomTitleBar.Height := cTitleBarHeight;
+  CustomTitleBar.Height := ScalePx(cTitleBarHeight);
   lblTime.Caption       := GetCurrentTime;
   lblLoginUser.Caption  := IfThen(Hint.IsEmpty, '', '当前登录用户：' + Hint);
   CenterTitle;
   AddDllDirectory(PChar(ExtractFilePath(ParamStr(0)) + c_strPlugIns));
 
   ShowWelcomePage;
+  FModuleExpanded := True;
   btnExpand.Hint  := c_strExpandHint;
-  pnlModule.Width := c_intModuleMaxWidth;
+  ApplyModulePanelWidth;
+  UpdateTabViewRightMargin;
 
   { 加载模块列表 }
   var strMouduleFileName := ChangeFileExt(ParamStr(0), '.dat');
@@ -272,19 +283,53 @@ begin
   lblTime.Caption := GetCurrentTime;
 end;
 
-{ 感知屏幕 DPI 的变化 }
-procedure TfrmMain.WMDpiChanged(var Msg: TMessage);
-begin
-  Ffactor := Screen.MonitorFromWindow(Handle).PixelsPerInch / 96;
-end;
-
 procedure TfrmMain.btnExpandClick(Sender: TObject);
 begin
-  tvModule.Visible := False;
-  pnlModule.Width  := Ifthen(btnExpand.Hint = c_strExpandHint, c_intModuleMinWidth, c_intModuleMaxWidth);
-  tvModule.Visible := pnlModule.Width <> c_intModuleMinWidth;
-  btnExpand.Hint   := IfThen(pnlModule.Width = c_intModuleMinWidth, c_strCollapHint, c_strExpandHint);
+  tvModule.Visible := False;  { 先隐藏，避免折叠时树内容被挤压重绘 }
+  SetModuleExpanded(not FModuleExpanded);
   OnResize(nil);
+end;
+
+{ 把 96 DPI 下的设计像素换算成当前 DPI 的像素 }
+function TfrmMain.ScalePx(const AValue: Integer): Integer;
+begin
+  Result := IfThen(pnlModule <> nil, pnlModule.ScaleValue(AValue), AValue);
+end;
+
+{ 按当前展开状态 + 当前 DPI 应用模块面板宽度 }
+procedure TfrmMain.ApplyModulePanelWidth;
+begin
+  if pnlModule = nil then Exit;
+  pnlModule.Width := ScalePx(IfThen(FModuleExpanded, c_intModuleMaxWidth, c_intModuleMinWidth));
+end;
+
+{ 设置模块面板的展开 / 折叠 }
+procedure TfrmMain.SetModuleExpanded(const AValue: Boolean);
+begin
+  FModuleExpanded  := AValue;
+  ApplyModulePanelWidth;
+  tvModule.Visible := FModuleExpanded;
+  btnExpand.Hint   := IfThen(FModuleExpanded, c_strExpandHint, c_strCollapHint);
+end;
+
+{ 重算页签条右侧要为标题栏按钮预留的宽度：系统按钮宽度取 DWM 的实际值（物理像素），两个自定义按钮按当前 DPI 换算 }
+procedure TfrmMain.UpdateTabViewRightMargin;
+var
+  LReserved: Integer;
+begin
+  if (pgModule = nil) or (CustomTitleBar = nil) then Exit;
+
+  LReserved := CustomTitleBar.CaptionButtonsRect.Width;
+  if LReserved <= 0 then LReserved := ScalePx(c_intCaptionButtonsWidth);
+  LReserved := LReserved + ScalePx(c_intTitleBarButtonWidth) * 2 + ScalePx(c_intTitleBarMarginGap);
+  if pgModule.Margins.Right <> LReserved then pgModule.Margins.Right := LReserved;
+end;
+
+{ 屏幕 DPI 变化之后：VCL 已按比例缩放了控件，这里把按像素写死的宽度再对齐一次 }
+procedure TfrmMain.FormAfterMonitorDpiChanged(Sender: TObject; OldDPI, NewDPI: Integer);
+begin
+  ApplyModulePanelWidth;
+  UpdateTabViewRightMargin;
 end;
 
 procedure TfrmMain.btnExpandMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
@@ -341,6 +386,7 @@ procedure TfrmMain.FormCreate(Sender: TObject);
 begin
   Constraints.MinHeight := 900;
   Constraints.MinWidth  := 1500;
+  OnAfterMonitorDpiChanged := FormAfterMonitorDpiChanged;
 end;
 
 procedure TfrmMain.FormResize(Sender: TObject);
@@ -348,6 +394,7 @@ var
   rt1, rt2: TRect;
 begin
   CenterTitle;
+  UpdateTabViewRightMargin;
 
   var LPage := ActivePage;
   if LPage = nil then Exit;

@@ -20,6 +20,9 @@ const
   c_strCollapHint                 = '展开模块列表(点击鼠标右键，弹出模块菜单)';
   c_intModuleMaxWidth             = 400;
   c_intModuleMinWidth             = 50;
+  c_intCaptionButtonsWidth        = 138;   { 96 DPI 下系统三个标题栏按钮的总宽度，取不到 DWM 值时使用 }
+  c_intTitleBarButtonWidth        = 46;    { 标题栏自定义按钮宽度，与 uMain.dfm 一致 }
+  c_intTitleBarMarginGap          = 4;     { 页签条与自定义按钮之间的间隙 }
 
 { 从 DLL 加载函数，进行用户登录校验 }
 function CheckLogin(const strName, strPass: string): Boolean;
