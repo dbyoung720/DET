@@ -133,6 +133,9 @@ type
     这两类控件在 WM_PAINT 里本来就会铺满整个客户区，所以可以直接认领
     WM_ERASEBKGND 不画，闪一下就没了。其它控件保持原生行为。 }
   FNoEraseBkgnd     : Boolean;
+    { 该方向的目标控件不认 SB_THUMBPOSITION 绝对定位（ListView / TreeView 都是）。
+      认出来之后记住，别再白试一次 —— 那一次尝试本身也要重画一整屏。 }
+    FNoAbsScroll      : array [TCSBKind] of Boolean;
     FHookedHandle     : HWND;
     FStyleHandle      : HWND;
     { 目标控件的父窗口（一般是 Form），也在它上面挂了子类化。
@@ -467,6 +470,59 @@ begin
   var G2        := GetGValue(ForeColor);
   var B2        := GetBValue(ForeColor);
   Result        := RGB((R1 * (255 - AAlpha) + R2 * AAlpha) div 255, (G1 * (255 - AAlpha) + G2 * AAlpha) div 255, (B1 * (255 - AAlpha) + B2 * AAlpha) div 255);
+end;
+
+const
+  { ListView 专用消息。只用到三个，就地定义，免得为它们多引一个单元 }
+  CSB_LVM_GETITEMRECT = $1000 + 14;
+  CSB_LVM_SCROLL      = $1000 + 20;
+  CSB_LVIR_BOUNDS     = 0;
+
+{ 是不是 ListView（VCL 的 TListView 窗口类名就是 'TListView'，直接调 API 建的
+  是 'SysListView32'，两个都认） }
+function IsListViewHandle(AHandle: HWND): Boolean;
+var
+  Buf: array [0 .. 63] of Char;
+begin
+  Result := False;
+  if (AHandle = 0) or not IsWindow(AHandle) then Exit;
+  Buf[0] := #0;
+  if GetClassName(AHandle, Buf, Length(Buf)) <= 0 then Exit;
+  Result := SameText(Buf, 'TListView') or SameText(Buf, 'SysListView32');
+end;
+
+{ 用一条 LVM_SCROLL 把 ListView 直接滚到 ANewPos。
+  为什么要专门给 ListView 开这条路：
+  ListView 不认 WM_VSCROLL 的 SB_THUMBPOSITION / SB_THUMBTRACK，只能退回
+  SendNativeScroll 的「一条消息滚一行」。而主题模式下 VCL 的
+  TCustomListView.WMVScroll 每收到一条 WM_VSCROLL 就整屏 InvalidateRect(nil, True)，
+  实测一次整屏擦+画 47~63ms —— 一格滚轮（3 行）拆成 3 条消息就是 167ms，
+  拖动一次移动要拆成十几条，消息队列被重画彻底堵死，
+  表现就是"滚轮停了 / 松手了才动"。
+  LVM_SCROLL 一条消息按像素精确落位（实测连滚 40 行也不差一格），而且不走
+  VCL 那条整屏作废的路径，一次滚动约 18ms。
+  返回 False 表示没做成（读不到行高之类），调用方退回逐条步进。 }
+function ScrollListViewTo(AHandle: HWND; AKind: TCSBKind; ACurPos, ANewPos: Integer): Boolean;
+var
+  Delta, RowH: Integer;
+  R          : TRect;
+begin
+  Result := False;
+  { 只管纵向：横向 nPos 是像素，而滚轮 / 箭头给的是"行"单位，两者单位不一致
+    （旧行为是靠 SB_LINERIGHT 一次走一个字符宽，约 11px）。横向照旧走步进，
+    免得 Shift+滚轮的手感突然从 33px 变成 3px。 }
+  if AKind <> csbVertical then Exit;
+  Delta  := ANewPos - ACurPos;
+  if Delta = 0 then Exit(True);
+
+  { 纵向 nPos 是行号，LVM_SCROLL 收的是像素：用第 0 项的矩形高度换算 }
+  FillChar(R, SizeOf(R), 0);
+  R.Left := CSB_LVIR_BOUNDS;
+  if SendMessage(AHandle, CSB_LVM_GETITEMRECT, 0, LPARAM(@R)) = 0 then Exit;
+  RowH := R.Bottom - R.Top;
+  if RowH <= 0 then Exit;
+  SendMessage(AHandle, CSB_LVM_SCROLL, 0, Delta * RowH);
+  Result := True;
 end;
 
 {
@@ -1352,6 +1408,8 @@ begin
   FTimer.OnTimer    := TimerTick;
   FLastEventPos[csbVertical]   := -1;
   FLastEventPos[csbHorizontal] := -1;
+  FNoAbsScroll[csbVertical]    := False;
+  FNoAbsScroll[csbHorizontal]  := False;
 end;
 
 destructor TChromeScrollBar.Destroy;
@@ -1441,6 +1499,8 @@ begin
   FTarget         := AValue;
   FEditClassKnown := False;
   FEditClass      := False;
+  FNoAbsScroll[csbVertical]   := False;
+  FNoAbsScroll[csbHorizontal] := False;
   if FTarget <> nil then
   begin
     FTarget.FreeNotification(Self);
@@ -1767,8 +1827,9 @@ begin
     V := FViews[K];
     { 先摘指针再释放：视图析构时（TCSBView.Destroy）会回写 FViews[K]，
       这里提前置 nil 就不会被它改回来，重入也安全。 }
-    FViews[K] := nil;
-    FMode[K]  := smNone;
+    FViews[K]       := nil;
+    FMode[K]        := smNone;
+    FNoAbsScroll[K] := False;
     if V <> nil then
     begin
       try
@@ -2539,12 +2600,29 @@ begin
           以前是发 SB_LINEDOWN/SB_LINEUP 逐步累加，滚到最右时每一步都会
           越过 EDIT 的真实上限，控件随即回弹，看上去就是滑块在末端来回弹跳。
           绝对定位既不会越界，也快得多（一次消息 vs 最多 Page 次）。 }
-        SendMessage(FTarget.Handle, Msg,
-          MakeWParam(SB_THUMBPOSITION, ANewPos and $FFFF), 0);
-        { 极少数控件不认 SB_THUMBPOSITION，位置没动时退回逐步滚动 }
-        if (ANewPos <> ACurPos) and
-           QueryScrollState(AKind, TmpPos, TmpMax, TmpPage, TmpMode) and
-           (TmpPos = ACurPos) then
+        { ListView 走 LVM_SCROLL 单条消息，别再拆成十几条 WM_VSCROLL }
+        if IsListViewHandle(FTarget.Handle) and ScrollListViewTo(FTarget.Handle, AKind, ACurPos, ANewPos) then
+        begin
+          { 落点校验：行高换算正常时一次就准，万一有偏差（第一项是分组头之类）
+            用逐行消息补齐，通常一条都不用发。 }
+          if QueryScrollState(AKind, TmpPos, TmpMax, TmpPage, TmpMode) and (TmpPos <> ANewPos) then
+            SendNativeScroll(FTarget.Handle, Msg, TmpPos, ANewPos, Max(1, TmpPage));
+        end
+        else if not FNoAbsScroll[AKind] then
+        begin
+          SendMessage(FTarget.Handle, Msg,
+            MakeWParam(SB_THUMBPOSITION, ANewPos and $FFFF), 0);
+          { 有些控件不认 SB_THUMBPOSITION（TreeView 之类），位置没动时退回逐步
+            滚动。认出来之后记住，以后不再白试 —— 那一次尝试也要重画一整屏。 }
+          if (ANewPos <> ACurPos) and
+             QueryScrollState(AKind, TmpPos, TmpMax, TmpPage, TmpMode) and
+             (TmpPos = ACurPos) then
+          begin
+            FNoAbsScroll[AKind] := True;
+            SendNativeScroll(FTarget.Handle, Msg, ACurPos, ANewPos, APage);
+          end;
+        end
+        else
           SendNativeScroll(FTarget.Handle, Msg, ACurPos, ANewPos, APage);
       end;
     smControlScrollBar:

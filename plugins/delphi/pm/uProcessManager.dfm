@@ -25,6 +25,8 @@ object frmProcessManager: TfrmProcessManager
     ParentColor = True
     ShowCaption = False
     TabOrder = 0
+    ExplicitWidth = 1164
+    ExplicitHeight = 734
     object lvProcess: TListView
       AlignWithMargins = True
       Left = 3
@@ -88,6 +90,8 @@ object frmProcessManager: TfrmProcessManager
       ParentColor = True
       ShowCaption = False
       TabOrder = 1
+      ExplicitTop = 455
+      ExplicitWidth = 1164
       DesignSize = (
         1170
         279)
@@ -106,6 +110,7 @@ object frmProcessManager: TfrmProcessManager
         ParentFont = False
         ReadOnly = True
         TabOrder = 0
+        ExplicitWidth = 1158
       end
       object lvModule: TListView
         Left = 3

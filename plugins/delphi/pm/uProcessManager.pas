@@ -301,7 +301,7 @@ end;
 
 procedure TfrmProcessManager.FormResize(Sender: TObject);
 begin
-  lvProcess.Column[4].Width := Width - 1020;
+  lvProcess.Column[4].Width := Width - 1030;
   lvModule.Column[2].Width  := Width - 1110;
 end;
 
