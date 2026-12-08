@@ -32,11 +32,13 @@ function CreateLogger: TLogger;                stdcall; begin Result := FLogger;
 procedure CreateMainForm(const strLoginName : string);
 begin
   FLogger.Log('µÇÂ¼ÓÃ»§£º' + strLoginName);
+  var LMonitor    := Application.MainForm.Monitor;
   var pMain       := @Application.MainForm;
   Pointer(pMain^) := nil;
   Application.CreateForm(TfrmMain, frmMain);
-  frmMain.Hint     := strLoginName;
-  frmMain.ShowHint := False;
+  frmMain.MakeFullyVisible(LMonitor);
+  frmMain.Hint         := strLoginName;
+  frmMain.ShowHint     := False;
 end;
 
 begin
