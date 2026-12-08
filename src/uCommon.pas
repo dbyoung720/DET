@@ -23,6 +23,10 @@ const
   c_intCaptionButtonsWidth        = 138;   { 96 DPI 下系统三个标题栏按钮的总宽度，取不到 DWM 值时使用 }
   c_intTitleBarButtonWidth        = 46;    { 标题栏自定义按钮宽度，与 uMain.dfm 一致 }
   c_intTitleBarMarginGap          = 4;     { 页签条与自定义按钮之间的间隙 }
+  c_intTabWidth                   = 200;   { RzTabs 页签宽度，uMain.dfm 中 96 DPI 的设计值 }
+  c_intTabHeightConfig            = 40;    { rzpgcntrlConfig 的页签高度设计值 }
+  c_intTabHeightDataBase          = 42;    { rzpgcntrlDataBaseConfig 的页签高度设计值 }
+  c_intTabHeightModuleSort        = 41;    { rzpgcntrlModuleSortAndExeManager 的页签高度设计值 }
 
 { 从 DLL 加载函数，进行用户登录校验 }
 function CheckLogin(const strName, strPass: string): Boolean;

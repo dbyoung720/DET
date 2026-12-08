@@ -201,6 +201,10 @@ type
     procedure UpdateTabViewRightMargin;
     { 屏幕 DPI 变化之后重新对齐按像素写死的宽度 }
     procedure FormAfterMonitorDpiChanged(Sender: TObject; OldDPI, NewDPI: Integer);
+    { RzTabs 的页签尺寸不随 DPI 缩放，按当前 DPI 重新换算 }
+    procedure ApplyTabControlSize(APageControl: TRzPageControl; const ADesignWidth, ADesignHeight: Integer);
+    { 重算配置页里三个 RzPageControl 的页签尺寸 }
+    procedure ApplyConfigTabSizes;
   protected
     { 绘制非客户区 }
     procedure WMNCACTIVE(var msg: TWMNCActivate); message WM_NCACTIVATE;
@@ -239,6 +243,7 @@ begin
   btnExpand.Hint  := c_strExpandHint;
   ApplyModulePanelWidth;
   UpdateTabViewRightMargin;
+  ApplyConfigTabSizes;
 
   { 加载模块列表 }
   var strMouduleFileName := ChangeFileExt(ParamStr(0), '.dat');
@@ -330,6 +335,34 @@ procedure TfrmMain.FormAfterMonitorDpiChanged(Sender: TObject; OldDPI, NewDPI: I
 begin
   ApplyModulePanelWidth;
   UpdateTabViewRightMargin;
+  ApplyConfigTabSizes;
+end;
+
+{ RzTabs 的 TabWidth / TabHeight 是固定像素，组件本身不参与 DPI 缩放，
+  这里按当前 DPI 重新换算；否则 150% 下字体放大了页签却没变宽，字符会被裁掉 }
+procedure TfrmMain.ApplyTabControlSize(APageControl: TRzPageControl;
+  const ADesignWidth, ADesignHeight: Integer);
+var
+  LWidth, LHeight: Integer;
+begin
+  if APageControl = nil then Exit;
+
+  LWidth  := ScalePx(ADesignWidth);
+  LHeight := ScalePx(ADesignHeight);
+
+  { 赋值会触发 Rebuild，值没变就不要动 }
+  if APageControl.TabWidth <> LWidth then
+    APageControl.TabWidth := LWidth;
+  if APageControl.TabHeight <> LHeight then
+    APageControl.TabHeight := LHeight;
+end;
+
+{ 配置页里三个 RzPageControl 的页签，都是 96 DPI 下按 200 像素宽设计的 }
+procedure TfrmMain.ApplyConfigTabSizes;
+begin
+  ApplyTabControlSize(rzpgcntrlConfig, c_intTabWidth, c_intTabHeightConfig);
+  ApplyTabControlSize(rzpgcntrlDataBaseConfig, c_intTabWidth, c_intTabHeightDataBase);
+  ApplyTabControlSize(rzpgcntrlModuleSortAndExeManager, c_intTabWidth, c_intTabHeightModuleSort);
 end;
 
 procedure TfrmMain.btnExpandMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
@@ -607,6 +640,8 @@ end;
 { 打开参数配置页签 }
 procedure TfrmMain.ActivateConfigPage;
 begin
+  ApplyConfigTabSizes;
+
   if not ConfigTabOpen then
   begin
     var LTab := pgModule.AddTabPage(pnlConfig, 'Config / 配置', -1);
