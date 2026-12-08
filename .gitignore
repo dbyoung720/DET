@@ -54,3 +54,5 @@ __recovery
 /bin/Win64/Release/downloads
 /tools/libYUV
 /bin/Win64/Release/det.ini
+/bin/Win32/Release/plugins/PicView.ini
+/bin/Win64/Release/plugins/PicView.ini

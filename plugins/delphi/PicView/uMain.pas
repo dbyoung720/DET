@@ -568,8 +568,7 @@ begin
   PopupClass := TPvMenuPopup;
 end;
 
-procedure TfrmPicView.PvMenuGetPopupClass(Sender: TObject;
-  var PopupClass: TCustomPopupClass);
+procedure TfrmPicView.PvMenuGetPopupClass(Sender: TObject; var PopupClass: TCustomPopupClass);
 begin
   PopupClass := TPvMenuPopup;
 end;
@@ -1060,7 +1059,7 @@ end;
 
 procedure TfrmPicView.LoadSettings;
 begin
-  FIniFile := ChangeFileExt(Application.ExeName, '.ini');
+  FIniFile := ChangeFileExt(GetModuleName(HInstance), '.ini');
   var Ini := TIniFile.Create(FIniFile);
   try
     FFolder := Ini.ReadString('General', 'LastFolder', TPath.GetPicturesPath);
