@@ -19,9 +19,9 @@ object frmLogin: TfrmLogin
   object imgLogin: TImage
     Left = -8
     Top = 0
-    Width = 1024
+    Width = 1025
     Height = 576
-    AutoSize = True
+    Stretch = True
     Picture.Data = {
       0954506E67496D61676589504E470D0A1A0A0000000D49484452000004000000
       02400806000000139514D50000000467414D410000B18E7CFB51930000000970
@@ -1222,7 +1222,7 @@ object frmLogin: TfrmLogin
     Top = 384
     Width = 212
     Height = 32
-    AutoSize = True
+    Stretch = True
     Picture.Data = {
       0954506E67496D61676589504E470D0A1A0A0000000D49484452000000D40000
       002008060000006ADD5617000000097048597300000B1300000B1301009A9C18
@@ -1318,7 +1318,7 @@ object frmLogin: TfrmLogin
     Top = 384
     Width = 212
     Height = 32
-    AutoSize = True
+    Stretch = True
     Picture.Data = {
       0954506E67496D61676589504E470D0A1A0A0000000D49484452000000D40000
       002008060000006ADD5617000000097048597300000B1300000B1301009A9C18
