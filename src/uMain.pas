@@ -9,7 +9,6 @@ uses
   Data.DB, DBAccess, UniDacVcl,Uni, PostgreSQLUniProvider, InterBaseUniProvider, DB2UniProvider, ODBCUniProvider, OracleUniProvider, MySQLUniProvider, UniProvider, SQLServerUniProvider,
   RzTabs, RzEdit, RzBtnEdt, uCommon, uLogger, uTabView, uAddModuleExe;
 
-
 type
   TPanel = class(Vcl.ExtCtrls.TPanel)
   private
@@ -24,7 +23,6 @@ type
   published
     property CornerRadius: Integer read FCornerRadius write SetCornerRadius default 20;
   end;
-
 
 type
   TfrmMain = class(TForm)
@@ -150,7 +148,8 @@ type
     procedure btnDelModuleEXEClick(Sender: TObject);
     procedure lvModuleEXEDblClick(Sender: TObject);
   private
-    FbExit : Boolean;
+    FbExit  : Boolean;
+    Ffactor : Double;
     { 当前激活的页签内容容器 }
     function  ActivePage: TTabPage;
     { 模块页签数量（不含参数配置页签） }
@@ -196,6 +195,8 @@ type
     procedure WMNCACTIVE(var msg: TWMNCActivate); message WM_NCACTIVATE;
     { 销毁所有的 DLL Form 模块 }
     procedure WMFREEALLDLLFORM(var msg: TMessage); message WM_FREEALLDLLFORM;
+    { 感知屏幕 DPI 的变化 }
+    procedure WMDpiChanged(var Msg: TMessage); message WM_DPICHANGED;
   end;
 
 var
@@ -269,6 +270,12 @@ end;
 procedure TfrmMain.tmrTimeTimer(Sender: TObject);
 begin
   lblTime.Caption := GetCurrentTime;
+end;
+
+{ 感知屏幕 DPI 的变化 }
+procedure TfrmMain.WMDpiChanged(var Msg: TMessage);
+begin
+  Ffactor := Screen.MonitorFromWindow(Handle).PixelsPerInch / 96;
 end;
 
 procedure TfrmMain.btnExpandClick(Sender: TObject);
