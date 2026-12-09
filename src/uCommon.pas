@@ -396,6 +396,11 @@ begin
   { 先移出屏幕外，避免 SetParent 之前窗体在屏幕上闪现 }
   SetWindowPos(hWnd, 0, -32000, -32000, 0, 0,  SWP_NOSIZE or SWP_NOZORDER or SWP_NOACTIVATE);
 
+  { 有的程序（注册表编辑器就是）不听 STARTUPINFO 里的 SW_HIDE，窗口一创建就自己显示出来。
+    这里再明确藏一次：挂进页签、摆好尺寸之前的任何一帧都不让它露出来。
+    顺带把“第一次 ShowWindow”用掉，后面那次 SW_SHOW 就不会再被启动参数里的 SW_HIDE 顶掉 }
+  if IsWindowVisible(hWnd) then ShowWindow(hWnd, SW_HIDE);
+
   { 内嵌窗体一律做成无边框，把它们当成 det 自己的一块界面：
       WS_CAPTION     : 标题栏（= WS_BORDER + WS_DLGFRAME），不要
       WS_POPUP       : 避免按弹出窗口对待
@@ -440,21 +445,37 @@ begin
   { 被程序自己最大化了就先还原：非 WS_CHILD 窗口的"最大化"是铺满整个显示器，会盖住 det }
   if IsZoomed(hWnd) then ShowWindow(hWnd, SW_RESTORE);
 
-  { 关键一步：先给一个差 1 像素的尺寸，强制目标程序收到一次 WM_SIZE。
-    记事本、画图会记住上次在页签里的尺寸，如果它正好等于页签客户区，下面那句 SetWindowPos
-    不会产生 WM_SIZE，程序内部的布局仍按"还有标题栏"时的旧客户区计算 —— 表现就是记事本
-    底部空出 38 像素白条、画图底部和右边留一道缝（看上去像没有铺满） }
-  if (RzTab.ClientWidth > 1) and (RzTab.ClientHeight > 1) then SetWindowPos(hWnd, 0, 0, 0, RzTab.ClientWidth - 1, RzTab.ClientHeight - 1, SWP_NOZORDER or SWP_NOACTIVATE);
+  { 关键一步：屏幕上永远只看到“已经画好、并且已经落进页签”的那一帧。三步：
+    1) 隐藏状态下把尺寸做完：先给差 1 像素的尺寸触发一次 WM_SIZE —— 记事本、画图会记住上次在
+       页签里的尺寸，尺寸没变就不会产生 WM_SIZE，内部布局仍按"还有标题栏"时的旧客户区计算，
+       表现就是记事本底部空出 38 像素白条、画图底部和右边留一道缝；紧接着改成最终尺寸；
+    2) 仍在隐藏状态下把窗口挪到屏幕外（父客户坐标 -32000），然后才第一次 ShowWindow。
+       于是“第一次显示”和“第一次完整绘制”都发生在屏幕外，屏幕上一帧都不会出现；
+    3) UpdateWindow 等它在屏幕外把这一帧画完，再只改位置把它移进页签 —— 尺寸不变，
+       不再产生 WM_SIZE，不会重排，屏幕上出现的是已经画好的画面。
+    注册表编辑器左侧树 + 右侧列表在 WM_SIZE 里要重算列宽、重建列表项，之前是先显示再重排，
+    所以能看到闪一下；其它几个程序界面简单，重排快得看不出来 } 
+  if (RzTab.ClientWidth > 1) and (RzTab.ClientHeight > 1) then
+  begin
+    SetWindowPos(hWnd, 0, -32000, -32000, RzTab.ClientWidth - 1, RzTab.ClientHeight - 1, SWP_NOZORDER or SWP_NOACTIVATE);
+    SetWindowPos(hWnd, 0, -32000, -32000, RzTab.ClientWidth,     RzTab.ClientHeight,     SWP_NOZORDER or SWP_NOACTIVATE);
+  end
+  else
+    SetWindowPos(hWnd, 0, -32000, -32000, 0, 0, SWP_NOSIZE or SWP_NOZORDER or SWP_NOACTIVATE);
 
-  { 不再调用 ShowWindow(SW_MAXIMIZE)：最大化是顶层窗口的行为，会和后面 FormResize 中的
-    SetWindowPos 互相顶掉。这里只负责显示，尺寸统一按页签客户区铺满 }
+  { 第一次显示，位置仍在屏幕外，用户看不到任何东西 }
   ShowWindow(hWnd, SW_SHOW);
 
   { 兜底显示：目标进程是以 SW_HIDE 启动的，它自己往往还没做过“第一次 ShowWindow”，
     这时系统仍按启动参数里的 SW_HIDE 处理，单独一次 ShowWindow(SW_SHOW) 有可能不生效，
-    窗口就一直是隐藏的。SWP_SHOWWINDOW 不受这条规则影响，再用它补一次 }
-  if not IsWindowVisible(hWnd) then SetWindowPos(hWnd, 0, 0, 0, 0, 0, SWP_NOMOVE or SWP_NOSIZE or SWP_NOZORDER or SWP_NOACTIVATE or SWP_SHOWWINDOW);
-  FitEmbeddedForm(hWnd, RzTab.Handle);
+    窗口就一直是隐藏的。SWP_SHOWWINDOW 不受这条规则影响，再用它补一次（位置同样在屏幕外） }
+  if not IsWindowVisible(hWnd) then SetWindowPos(hWnd, 0, -32000, -32000, 0, 0, SWP_NOSIZE or SWP_NOZORDER or SWP_NOACTIVATE or SWP_SHOWWINDOW);
+
+  { 等它在屏幕外把第一帧画完。跨进程的同步调用，目标线程此时已经在消息循环里，通常几毫秒 }
+  UpdateWindow(hWnd);
+
+  { 只改位置，尺寸一个字节都不动 —— 不产生 WM_SIZE，也就不会重排 / 重绘 }
+  if (RzTab.ClientWidth > 1) and (RzTab.ClientHeight > 1) then SetWindowPos(hWnd, 0, 0, 0, 0, 0, SWP_NOSIZE or SWP_NOZORDER or SWP_NOACTIVATE);
 
   { 兜底校正：见 FixEmbeddedFormLater 的说明 }
   FixEmbeddedFormLater(hWnd, RzTab.Handle, 3000);
