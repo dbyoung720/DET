@@ -393,13 +393,12 @@ begin
   dwOldStyle   := GetWindowLongPtr(hWnd, GWL_STYLE);
   dwOldExStyle := GetWindowLongPtr(hWnd, GWL_EXSTYLE);
 
-  { 先移出屏幕外，避免 SetParent 之前窗体在屏幕上闪现 }
+  { 先移出屏幕外，避免 SetParent 之前窗体在屏幕上闪现。
+    注册表编辑器这类不听 STARTUPINFO 里 SW_HIDE 的程序，窗口一创建就自己显示出来，
+    这一挪就是它唯一需要的处理 —— 位置在屏幕外，画什么用户都看不到，因此不必再单独 SW_HIDE；
+    后面真正显示是在页签里、而且是在屏幕外把第一帧画完之后（见下方“关键一步”）。
+    保留这一步的另一层用处：SetParent 失败要重试（最坏 4×100ms），这段窗口期靠它把窗口按在屏幕外 }
   SetWindowPos(hWnd, 0, -32000, -32000, 0, 0,  SWP_NOSIZE or SWP_NOZORDER or SWP_NOACTIVATE);
-
-  { 有的程序（注册表编辑器就是）不听 STARTUPINFO 里的 SW_HIDE，窗口一创建就自己显示出来。
-    这里再明确藏一次：挂进页签、摆好尺寸之前的任何一帧都不让它露出来。
-    顺带把“第一次 ShowWindow”用掉，后面那次 SW_SHOW 就不会再被启动参数里的 SW_HIDE 顶掉 }
-  if IsWindowVisible(hWnd) then ShowWindow(hWnd, SW_HIDE);
 
   { 内嵌窗体一律做成无边框，把它们当成 det 自己的一块界面：
       WS_CAPTION     : 标题栏（= WS_BORDER + WS_DLGFRAME），不要
