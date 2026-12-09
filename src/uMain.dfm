@@ -2,7 +2,7 @@ object frmMain: TfrmMain
   Left = 0
   Top = 0
   Caption = 'DET v4.0'
-  ClientHeight = 689
+  ClientHeight = 720
   ClientWidth = 1103
   Color = 2105375
   CustomTitleBar.Control = tlbrpnl1
@@ -62,9 +62,6 @@ object frmMain: TfrmMain
         OnPaint = tlbrpnl1CustomButtons1Paint
         OnClick = tlbrpnl1CustomButtons1Click
       end>
-    DesignSize = (
-      1103
-      39)
     object btnExpand: TSpeedButton
       Left = 0
       Top = 0
@@ -246,7 +243,7 @@ object frmMain: TfrmMain
     Left = 0
     Top = 39
     Width = 400
-    Height = 650
+    Height = 681
     Align = alLeft
     BevelOuter = bvNone
     Caption = 'pnlModule'
@@ -254,11 +251,12 @@ object frmMain: TfrmMain
     ParentBackground = False
     ShowCaption = False
     TabOrder = 1
+    ExplicitHeight = 650
     object tvModule: TTreeView
       Left = 0
       Top = 0
       Width = 400
-      Height = 650
+      Height = 681
       Align = alClient
       AutoExpand = True
       BevelInner = bvNone
@@ -282,13 +280,14 @@ object frmMain: TfrmMain
         00000000FFFFFFFFFFFFFFFF000000000000000000010000000104FB7CDF7EA1
         7B067400002B0000000000000000000000FFFFFFFFFFFFFFFF00000000000000
         0000000000000106FB7CDF7EE14F6F60004EC889}
+      ExplicitHeight = 650
     end
   end
   object pnlPages: TPanel
     Left = 400
     Top = 39
     Width = 703
-    Height = 650
+    Height = 681
     Align = alClient
     BevelOuter = bvNone
     Caption = 'pnlPages'
@@ -296,11 +295,12 @@ object frmMain: TfrmMain
     ParentBackground = False
     ShowCaption = False
     TabOrder = 2
+    ExplicitHeight = 650
     object pnlWelcome: TPanel
       Left = 0
       Top = 0
       Width = 703
-      Height = 650
+      Height = 681
       Align = alClient
       BevelOuter = bvNone
       Caption = 'pnlWelcome'
@@ -308,6 +308,7 @@ object frmMain: TfrmMain
       ParentBackground = False
       ShowCaption = False
       TabOrder = 1
+      ExplicitHeight = 650
       object lblTitle: TLabel
         Left = 176
         Top = 216
@@ -352,7 +353,7 @@ object frmMain: TfrmMain
       Left = 0
       Top = 0
       Width = 703
-      Height = 650
+      Height = 681
       Align = alClient
       BevelOuter = bvNone
       Caption = 'pnlConfig'
@@ -361,11 +362,12 @@ object frmMain: TfrmMain
       ShowCaption = False
       TabOrder = 0
       Visible = False
+      ExplicitHeight = 650
       object rzpgcntrlConfig: TRzPageControl
         Left = 0
         Top = 0
         Width = 703
-        Height = 650
+        Height = 681
         Hint = ''
         ActivePage = rztbshtModuleConfig
         Align = alClient
@@ -399,13 +401,17 @@ object frmMain: TfrmMain
         TextColors.Unselected = clWhite
         UseGradients = False
         OnPageChange = rzpgcntrlConfigPageChange
+        ExplicitHeight = 650
         FixedDimension = 40
         object rztbshtEXEPath: TRzTabSheet
           Color = 2829099
           Caption = #36335#24452#37197#32622
+          ExplicitTop = 0
+          ExplicitWidth = 0
+          ExplicitHeight = 0
           DesignSize = (
             703
-            610)
+            641)
           object lblVlcPath: TLabel
             Left = 32
             Top = 32
@@ -583,11 +589,14 @@ object frmMain: TfrmMain
         object rztbshtDatabase: TRzTabSheet
           Color = 2829099
           Caption = #25968#25454#24211#37197#32622
+          ExplicitTop = 0
+          ExplicitWidth = 0
+          ExplicitHeight = 0
           object rzpgcntrlDataBaseConfig: TRzPageControl
             Left = 0
             Top = 0
             Width = 703
-            Height = 610
+            Height = 641
             Hint = ''
             ActivePage = rztbshtDataBaseLink
             Align = alClient
@@ -616,24 +625,29 @@ object frmMain: TfrmMain
             TextColors.Selected = clWhite
             TextColors.Unselected = clWhite
             UseGradients = False
+            ExplicitHeight = 610
             FixedDimension = 42
             object rztbshtDataBaseLink: TRzTabSheet
               Color = 2829099
               Caption = #25968#25454#24211#36830#25509
+              ExplicitTop = 0
+              ExplicitWidth = 0
+              ExplicitHeight = 0
               DesignSize = (
                 703
-                567)
+                598)
               object grpLogin: TGroupBox
                 Left = 24
                 Top = 80
                 Width = 713
-                Height = 480
+                Height = 511
                 Anchors = [akLeft, akTop, akBottom]
                 Caption = #30331#24405#39564#35777#65306
                 TabOrder = 0
+                ExplicitHeight = 480
                 DesignSize = (
                   713
-                  480)
+                  511)
                 object lblLoginTable: TLabel
                   Left = 23
                   Top = 49
@@ -819,17 +833,23 @@ object frmMain: TfrmMain
               TabEnabled = False
               Caption = 'HeidiSQL'
               Enabled = False
+              ExplicitTop = 0
+              ExplicitWidth = 0
+              ExplicitHeight = 0
             end
           end
         end
         object rztbshtModuleConfig: TRzTabSheet
           Color = 2829099
           Caption = #27169#22359#37197#32622
+          ExplicitTop = 0
+          ExplicitWidth = 0
+          ExplicitHeight = 0
           object rzpgcntrlModuleSortAndExeManager: TRzPageControl
             Left = 0
             Top = 0
             Width = 703
-            Height = 610
+            Height = 641
             Hint = ''
             ActivePage = rztbshtModuleEXE
             Align = alClient
@@ -858,18 +878,22 @@ object frmMain: TfrmMain
             TextColors.Unselected = clWhite
             UseGradients = False
             OnChange = rzpgcntrlModuleSortAndExeManagerChange
+            ExplicitHeight = 610
             FixedDimension = 41
             object rztbshtModuleSort: TRzTabSheet
               Color = 2829099
               Caption = #27169#22359#26174#31034#39034#24207
+              ExplicitTop = 0
+              ExplicitWidth = 0
+              ExplicitHeight = 0
               DesignSize = (
                 703
-                568)
+                599)
               object pnlModuleMove: TPanel
                 Left = 542
                 Top = 15
                 Width = 149
-                Height = 508
+                Height = 539
                 Anchors = [akTop, akRight, akBottom]
                 BevelOuter = bvNone
                 Caption = 'pnlModuleMove'
@@ -883,6 +907,7 @@ object frmMain: TfrmMain
                 ParentFont = False
                 ShowCaption = False
                 TabOrder = 0
+                ExplicitHeight = 508
                 object btnDown: TSpeedButton
                   Left = 12
                   Top = 80
@@ -927,7 +952,7 @@ object frmMain: TfrmMain
                 Left = 15
                 Top = 15
                 Width = 514
-                Height = 540
+                Height = 571
                 Anchors = [akLeft, akTop, akRight, akBottom]
                 AutoExpand = True
                 BevelInner = bvNone
@@ -947,19 +972,23 @@ object frmMain: TfrmMain
                 RightClickSelect = True
                 TabOrder = 1
                 OnChange = tvModuleSortChange
+                ExplicitHeight = 540
               end
             end
             object rztbshtModuleEXE: TRzTabSheet
               Color = 2829099
               Caption = 'EXE '#27169#22359#31649#29702
+              ExplicitTop = 0
+              ExplicitWidth = 0
+              ExplicitHeight = 0
               DesignSize = (
                 703
-                568)
+                599)
               object lvModuleEXE: TListView
                 Left = 15
                 Top = 15
                 Width = 514
-                Height = 540
+                Height = 571
                 Anchors = [akLeft, akTop, akRight, akBottom]
                 BevelInner = bvNone
                 BevelOuter = bvNone
@@ -988,7 +1017,6 @@ object frmMain: TfrmMain
                 Font.Name = #24494#36719#38597#40657
                 Font.Style = []
                 GridLines = True
-                Items.ItemData = {050000000000000000}
                 ReadOnly = True
                 RowSelect = True
                 ParentFont = False
@@ -996,12 +1024,13 @@ object frmMain: TfrmMain
                 ViewStyle = vsReport
                 OnClick = lvModuleEXEClick
                 OnDblClick = lvModuleEXEDblClick
+                ExplicitHeight = 540
               end
               object pnlModuleEXE: TPanel
                 Left = 542
                 Top = 15
                 Width = 149
-                Height = 508
+                Height = 539
                 Anchors = [akTop, akRight, akBottom]
                 BevelOuter = bvNone
                 Caption = 'pnlModuleMove'
@@ -1015,6 +1044,7 @@ object frmMain: TfrmMain
                 ParentFont = False
                 ShowCaption = False
                 TabOrder = 1
+                ExplicitHeight = 508
                 object btnAddModuleEXE: TSpeedButton
                   Left = 12
                   Top = 16
@@ -1060,9 +1090,12 @@ object frmMain: TfrmMain
         object rztbshtSystem: TRzTabSheet
           Color = 2829099
           Caption = #31995#32479#37197#32622
+          ExplicitTop = 0
+          ExplicitWidth = 0
+          ExplicitHeight = 0
           DesignSize = (
             703
-            610)
+            641)
           object lblWelcome: TLabel
             Left = 48
             Top = 32

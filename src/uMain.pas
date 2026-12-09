@@ -435,6 +435,9 @@ begin
   var hDllForm := LPage.DisabledIndex;
   if hDllForm = -1 then Exit;
 
+  { 只同步真正挂在本页签上的窗口；嵌入失败时窗口会作为独立窗口运行，不能按页签尺寸去挪它 }
+  if GetAncestor(hDllForm, GA_PARENT) <> LPage.Handle then Exit;
+
   { DLL 窗体最大化；判断窗体大小是否发生改变，如果发生改变，刷新界面大小，否则不刷新。目的是减少界面闪烁 }
   GetWindowRect(LPage.Handle, rt1);
   GetWindowRect(hDllForm, rt2);

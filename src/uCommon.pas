@@ -4,7 +4,8 @@ interface
 
 uses
   Winapi.Windows, Winapi.Messages, Winapi.ShellAPI, System.Win.Registry, System.IniFiles, System.IOUtils, System.SysUtils, System.Types, System.Classes,
-  Vcl.VirtualImageList, Vcl.ImageCollection, Vcl.Graphics, Vcl.Forms, Vcl.ComCtrls, Vcl.Menus, Vcl.Controls, uProcessAPI, CnAES, JNI, uTabView, uLogger;
+  Vcl.VirtualImageList, Vcl.ImageCollection, Vcl.Graphics, Vcl.Forms, Vcl.ComCtrls, Vcl.Menus, Vcl.Controls, Vcl.ExtCtrls,
+  uProcessAPI, CnAES, JNI, uTabView, uLogger;
 
 const
   c_strTitle                      = '仁杰科技信息管理系统 v4.0';
@@ -79,8 +80,8 @@ procedure CopyTreeView(Source, Dest: TTreeView);
 { 子类回调函数; 拦截 Alt + F4 关闭窗体 }
 function PluginFormWndProc(hWnd: HWND; Msg: UINT; wParam: WPARAM; lParam: LPARAM): LRESULT; stdcall;
 
-{ 将 EXE 主窗体放置到 Tab Dll 窗口中 }
-procedure SetParentForm(const hWnd: THandle; RzTab: TTabPage);
+{ 将 EXE 主窗体放置到 Tab Dll 窗口中；成功嵌入返回 True }
+function SetParentForm(const hWnd: THandle; RzTab: TTabPage): Boolean;
 
 { 通过 PID 获取进程名称 }
 function GetProcessName(dwProcessID: LongInt; bFullPath: Bool): String;
@@ -169,25 +170,296 @@ begin
 end;
 
 { 将 EXE 主窗体放置到 Tab Dll 窗口中 }
-procedure SetParentForm(const hWnd: THandle; RzTab: TTabPage);
+{ 延后校正内嵌窗体的尺寸（在延迟回调里重新读取页签客户区，避免使用过期尺寸） }
+{ 让内嵌窗体精确铺满页签客户区；位置与尺寸本来就正确时什么都不做（避免闪烁） }
+procedure FitEmbeddedForm(const hWnd, hPage: THandle);
+var
+  rtPage, rtWnd: TRect;
+  pt           : TPoint;
 begin
-  SetWindowPos(hWnd, 0, -32000, -32000, 0, 0,  SWP_NOSIZE or SWP_NOZORDER or SWP_NOACTIVATE);
-  SetWindowLongPtr(hWnd, GWL_STYLE,   $16000000);
-  SetWindowLongPtr(hWnd, GWL_EXSTYLE, $00050000);
-  if Winapi.Windows.SetParent(hWnd, RzTab.Handle) = 0 then
+  if (not IsWindow(hWnd)) or (not IsWindow(hPage)) then Exit;
+
+  { 注意：这类窗口既没有 WS_CHILD 也没有 WS_POPUP，GetParent 对它返回 0，
+    必须用 GetAncestor(GA_PARENT) 才能取到真正的父窗口 }
+  if GetAncestor(hWnd, GA_PARENT) <> hPage then Exit;
+
+  { 程序把自己最大化了（非 WS_CHILD 窗口的最大化是铺满显示器），先还原，下一轮再校正 }
+  if IsZoomed(hWnd) then
   begin
-    DelayTime(100);
-    if Winapi.Windows.SetParent(hWnd, RzTab.Handle) = 0 then
-    begin
-      DelayTime(100);
-      if Winapi.Windows.SetParent(hWnd, RzTab.Handle) = 0 then
-      begin
-        DelayTime(100);
-        Winapi.Windows.SetParent(hWnd, RzTab.Handle);
-      end;
-    end;
+    ShowWindow(hWnd, SW_RESTORE);
+    Exit;
   end;
-  if Winapi.Windows.SetParent(hWnd, RzTab.Handle) <> 0 then ShowWindow(hWnd, SW_MAXIMIZE);
+
+  if (not GetClientRect(hPage, rtPage)) or (rtPage.Width <= 0) or (rtPage.Height <= 0) then Exit;
+  if not GetWindowRect(hWnd, rtWnd) then Exit;
+
+  pt := Point(0, 0);
+  if not ClientToScreen(hPage, pt) then Exit;
+
+  { 这类窗口的 SetWindowPos 坐标仍按父窗口客户区解释，(0,0) 就是页签客户区的左上角 }
+  if (rtWnd.Left <> pt.X) or (rtWnd.Top <> pt.Y) or (rtWnd.Right - rtWnd.Left <> rtPage.Width) or (rtWnd.Bottom - rtWnd.Top <> rtPage.Height) then
+    SetWindowPos(hWnd, 0, 0, 0, rtPage.Width, rtPage.Height, SWP_NOZORDER or SWP_NOACTIVATE);
+end;
+
+{ 看门狗：插件自己的“首次显示”逻辑（例如 MiniPlayer 的 Position = poScreenCenter）是在它自己的
+  消息循环里跑的，时序不可控，可能晚几十毫秒到一两秒才把窗体挪到它自己算的“屏幕居中”位置上，
+  并且会把屏幕坐标当成页签客户区坐标写回去。
+  这里用两道保险：WinEvent 钩子（EVENT_OBJECT_LOCATIONCHANGE，1~2ms 内响应）+ 10ms 的定时器
+  兜底扫描，保证窗口被挪走后立刻摆回来，来不及画到屏幕上。
+
+  实现方式用单例 TTimer + 定长数组，而不是 TThread.ForceQueue + 匿名方法递归：
+  ForceQueue 会把匿名方法的闭包记录（编译器生成的 XXX$ActRec）分配在堆上，进程退出时如果
+  消息队列里还留着未执行的项，这些闭包不会被释放，FastMM 就会报
+  “FixEmbeddedFormLater$ActRec 内存泄漏”；而且原来每递归一次就再分配一个新的闭包。
+  改成 TTimer 之后只在第一次注册时创建一个定时器对象（finalization 中释放），
+  校正目标存在定长数组里，全程没有堆分配，也不会留下待执行的队列项 }
+type
+  TEmbedTarget = record
+    hWnd, hPage: THandle;
+    ExpireTick : UInt64;
+    hHook      : THandle;   { WinEvent 钩子，程序挪窗口时立刻校正 }
+    dwPid      : DWORD;
+  end;
+
+  { 校正看门狗。做成类是因为 TTimer.OnTimer 是“对象方法指针”，
+    全局的普通函数不能直接赋值给它 }
+  TFitWatcher = class(TObject)
+  private
+    FTimer: TTimer;
+    procedure OnTimer(Sender: TObject);
+  public
+    constructor Create;
+    destructor  Destroy; override;
+    procedure   Track(const hWnd, hPage: THandle; const RemainMs: Integer);
+  end;
+
+const
+  c_intFitTimerInterval = 10;   { 校正间隔。10ms 是 WM_TIMER 的极限附近（实际约 15ms），再小也不会更快；真正做到“看不见”的是下面的 WinEvent 钩子 }
+  c_intFitTargetMax     = 8;    { 同时需要校正的内嵌窗体上限 }
+
+var
+  g_FitTargets: array[0..c_intFitTargetMax - 1] of TEmbedTarget;
+  g_FitWatcher: TFitWatcher = nil;
+  g_bInLocHook: Boolean = False;
+
+{ 程序自己挪动窗口时的回调（EVENT_OBJECT_LOCATIONCHANGE）。
+  定时器最快也就 10~15ms 一次，而钩子回调由消息队列驱动，通常 1~2ms 就到 —— 在画面被合成
+  到屏幕之前就把窗口摆回页签里，用户就看不见那次“从右下往左上跳” }
+procedure EmbeddedLocHookProc(hWinEventHook: THandle; event: DWORD; hWnd: THandle; idObject, idChild: LongInt; idEventThread, dwmsEventTime: DWORD); stdcall;
+var
+  I: Integer;
+begin
+  if (event <> EVENT_OBJECT_LOCATIONCHANGE) or (idObject <> OBJID_WINDOW) or (idChild <> CHILDID_SELF) then Exit;
+  if g_bInLocHook then Exit;   { 我们自己 SetWindowPos 也会触发这个事件，别递归 }
+
+  for I := Low(g_FitTargets) to High(g_FitTargets) do
+    if (g_FitTargets[I].hWnd = hWnd) and (hWnd <> 0) then
+    begin
+      g_bInLocHook := True;
+      try
+        FitEmbeddedForm(hWnd, g_FitTargets[I].hPage);
+      finally
+        g_bInLocHook := False;
+      end;
+      Exit;
+    end;
+end;
+
+{ 卸掉某个槽位的钩子 }
+procedure UnhookFitTarget(const iSlot: Integer);
+begin
+  if g_FitTargets[iSlot].hHook <> 0 then
+  begin
+    UnhookWinEvent(g_FitTargets[iSlot].hHook);
+    g_FitTargets[iSlot].hHook := 0;
+  end;
+end;
+
+constructor TFitWatcher.Create;
+begin
+  inherited Create;
+
+  FTimer          := TTimer.Create(nil);
+  FTimer.Interval := c_intFitTimerInterval;
+  FTimer.OnTimer  := OnTimer;
+  FTimer.Enabled  := False;
+end;
+
+destructor TFitWatcher.Destroy;
+var
+  I: Integer;
+begin
+  for I := Low(g_FitTargets) to High(g_FitTargets) do
+  begin
+    UnhookFitTarget(I);
+    g_FitTargets[I].hWnd := 0;
+  end;
+
+  if FTimer <> nil then
+  begin
+    FTimer.Enabled := False;
+    FTimer.Free;
+    FTimer := nil;
+  end;
+
+  inherited;
+end;
+
+{ 定时器回调：逐个校正仍然有效的内嵌窗体，全部到期后停掉定时器 }
+procedure TFitWatcher.OnTimer(Sender: TObject);
+var
+  I, nAlive: Integer;
+begin
+  nAlive := 0;
+  for I := Low(g_FitTargets) to High(g_FitTargets) do
+  begin
+    if g_FitTargets[I].hWnd = 0 then Continue;
+
+    { 窗体或页签已经销毁，或者已经过了校正时限，就清掉这个槽位 }
+    if (not IsWindow(g_FitTargets[I].hWnd)) or (GetTickCount64 >= g_FitTargets[I].ExpireTick) then
+    begin
+      UnhookFitTarget(I);
+      g_FitTargets[I].hWnd := 0;
+      Continue;
+    end;
+
+    FitEmbeddedForm(g_FitTargets[I].hWnd, g_FitTargets[I].hPage);
+    Inc(nAlive);
+  end;
+
+  if nAlive = 0 then FTimer.Enabled := False;
+end;
+
+{ 注册一个需要延时校正的内嵌窗体；同一个窗体重复注册只刷新时限，不占新槽位 }
+procedure TFitWatcher.Track(const hWnd, hPage: THandle; const RemainMs: Integer);
+var
+  I, iSlot: Integer;
+begin
+  if (hWnd = 0) or (RemainMs <= 0) then Exit;
+
+  iSlot := -1;
+  for I := Low(g_FitTargets) to High(g_FitTargets) do
+    if g_FitTargets[I].hWnd = hWnd then
+    begin
+      iSlot := I;
+      Break;
+    end;
+
+  if iSlot < 0 then
+    for I := Low(g_FitTargets) to High(g_FitTargets) do
+      if (g_FitTargets[I].hWnd = 0) or (not IsWindow(g_FitTargets[I].hWnd)) then
+      begin
+        iSlot := I;
+        Break;
+      end;
+
+  if iSlot < 0 then Exit;  { 槽位满（8 个页签同时嵌入才可能），放弃兜底校正 }
+
+  { 换了窗口就换钩子；同一个窗口重复登记只刷新时限 }
+  if g_FitTargets[iSlot].hWnd <> hWnd then UnhookFitTarget(iSlot);
+
+  g_FitTargets[iSlot].hWnd       := hWnd;
+  g_FitTargets[iSlot].hPage      := hPage;
+  g_FitTargets[iSlot].ExpireTick := GetTickCount64 + UInt64(RemainMs);
+
+  if g_FitTargets[iSlot].hHook = 0 then
+  begin
+    g_FitTargets[iSlot].dwPid := 0;
+    GetWindowThreadProcessId(hWnd, @g_FitTargets[iSlot].dwPid);
+    { 只监听这个进程的事件，别把全系统的 LOCATIONCHANGE 都收进来 }
+    g_FitTargets[iSlot].hHook := SetWinEventHook(EVENT_OBJECT_LOCATIONCHANGE, EVENT_OBJECT_LOCATIONCHANGE, 0, @EmbeddedLocHookProc, g_FitTargets[iSlot].dwPid, 0, WINEVENT_OUTOFCONTEXT);
+  end;
+
+  FTimer.Enabled := True;
+end;
+
+{ 对外入口：第一次调用时创建看门狗（进程内只有一个实例） }
+procedure FixEmbeddedFormLater(const hWnd, hPage: THandle; const RemainMs: Integer);
+begin
+  if (hWnd = 0) or (RemainMs <= 0) then Exit;
+
+  if g_FitWatcher = nil then g_FitWatcher := TFitWatcher.Create;
+  g_FitWatcher.Track(hWnd, hPage, RemainMs);
+end;
+
+{ 将 EXE 主窗体放置到 Tab Dll 窗口中；成功嵌入返回 True }
+function SetParentForm(const hWnd: THandle; RzTab: TTabPage): Boolean;
+var
+  dwOldStyle, dwOldExStyle: NativeInt;
+  dwNewStyle              : NativeInt;
+  bEmbedded               : Boolean;
+begin
+  Result       := False;
+  dwOldStyle   := GetWindowLongPtr(hWnd, GWL_STYLE);
+  dwOldExStyle := GetWindowLongPtr(hWnd, GWL_EXSTYLE);
+
+  { 先移出屏幕外，避免 SetParent 之前窗体在屏幕上闪现 }
+  SetWindowPos(hWnd, 0, -32000, -32000, 0, 0,  SWP_NOSIZE or SWP_NOZORDER or SWP_NOACTIVATE);
+
+  { 内嵌窗体一律做成无边框，把它们当成 det 自己的一块界面：
+      WS_CAPTION     : 标题栏（= WS_BORDER + WS_DLGFRAME），不要
+      WS_POPUP       : 避免按弹出窗口对待
+      WS_THICKFRAME  : 去掉可拖动边框，在页签里手动缩放没有意义
+      WS_MINIMIZEBOX : 最小化会让窗口和页签脱节（页签还在，窗口没了）
+      WS_MAXIMIZEBOX : 非 WS_CHILD 窗口的"最大化"是铺满显示器，会盖住整个 det
+    菜单栏不受影响：菜单条挂在 HMENU 上，不依赖 WS_CAPTION，去掉标题栏后仍然正常绘制。
+    另外不能加 WS_CHILD：子窗口不允许有菜单栏，记事本 / 画图 / 注册表会被裁掉 }
+  dwNewStyle := (dwOldStyle or WS_VISIBLE or WS_CLIPSIBLINGS or WS_CLIPCHILDREN) and not (WS_POPUP or WS_CAPTION or WS_THICKFRAME or WS_MINIMIZEBOX or WS_MAXIMIZEBOX);
+  SetWindowLongPtr(hWnd, GWL_STYLE,   dwNewStyle);
+  SetWindowLongPtr(hWnd, GWL_EXSTYLE, $00050000);
+
+  { 挂到页签窗口上；目标窗口可能还没有创建完成，重试几次 }
+  bEmbedded := False;
+  for var I := 1 to 4 do
+  begin
+    if Winapi.Windows.SetParent(hWnd, RzTab.Handle) <> 0 then
+    begin
+      bEmbedded := True;
+      Break;
+    end;
+    DelayTime(100);
+  end;
+
+  if not bEmbedded then
+  begin
+    { 嵌入失败。最常见的原因是目标程序以管理员权限运行（例如注册表编辑器），
+      跨完整性级别的 SetParent 会被 UIPI 拒绝（GetLastError = ERROR_ACCESS_DENIED）。
+      这时必须恢复原样式并把窗口显示出来，让它作为独立窗口使用；
+      绝不能让它留在屏幕外并且隐藏着，那表现出来就是"程序没有运行起来" }
+    SetWindowLongPtr(hWnd, GWL_STYLE,   dwOldStyle);
+    SetWindowLongPtr(hWnd, GWL_EXSTYLE, dwOldExStyle);
+    SetWindowPos(hWnd, 0, 0, 0, 0, 0, SWP_FRAMECHANGED or SWP_NOSIZE or SWP_NOMOVE or SWP_NOZORDER or SWP_NOACTIVATE);
+    SetWindowPos(hWnd, 0, 80, 80, 0, 0, SWP_NOSIZE or SWP_NOZORDER or SWP_NOACTIVATE or SWP_SHOWWINDOW);
+    ShowWindow(hWnd, SW_SHOWNORMAL);
+    Exit;
+  end;
+
+  { 样式与父窗口都已改完，发送 SWP_FRAMECHANGED 让系统重算非客户区 }
+  SetWindowPos(hWnd, 0, 0, 0, 0, 0, SWP_FRAMECHANGED or SWP_NOSIZE or SWP_NOMOVE or SWP_NOZORDER or SWP_NOACTIVATE);
+
+  { 被程序自己最大化了就先还原：非 WS_CHILD 窗口的"最大化"是铺满整个显示器，会盖住 det }
+  if IsZoomed(hWnd) then ShowWindow(hWnd, SW_RESTORE);
+
+  { 关键一步：先给一个差 1 像素的尺寸，强制目标程序收到一次 WM_SIZE。
+    记事本、画图会记住上次在页签里的尺寸，如果它正好等于页签客户区，下面那句 SetWindowPos
+    不会产生 WM_SIZE，程序内部的布局仍按"还有标题栏"时的旧客户区计算 —— 表现就是记事本
+    底部空出 38 像素白条、画图底部和右边留一道缝（看上去像没有铺满） }
+  if (RzTab.ClientWidth > 1) and (RzTab.ClientHeight > 1) then SetWindowPos(hWnd, 0, 0, 0, RzTab.ClientWidth - 1, RzTab.ClientHeight - 1, SWP_NOZORDER or SWP_NOACTIVATE);
+
+  { 不再调用 ShowWindow(SW_MAXIMIZE)：最大化是顶层窗口的行为，会和后面 FormResize 中的
+    SetWindowPos 互相顶掉。这里只负责显示，尺寸统一按页签客户区铺满 }
+  ShowWindow(hWnd, SW_SHOW);
+
+  { 兜底显示：目标进程是以 SW_HIDE 启动的，它自己往往还没做过“第一次 ShowWindow”，
+    这时系统仍按启动参数里的 SW_HIDE 处理，单独一次 ShowWindow(SW_SHOW) 有可能不生效，
+    窗口就一直是隐藏的。SWP_SHOWWINDOW 不受这条规则影响，再用它补一次 }
+  if not IsWindowVisible(hWnd) then SetWindowPos(hWnd, 0, 0, 0, 0, 0, SWP_NOMOVE or SWP_NOSIZE or SWP_NOZORDER or SWP_NOACTIVATE or SWP_SHOWWINDOW);
+  FitEmbeddedForm(hWnd, RzTab.Handle);
+
+  { 兜底校正：见 FixEmbeddedFormLater 的说明 }
+  FixEmbeddedFormLater(hWnd, RzTab.Handle, 3000);
+
+  Result := True;
 end;
 
 { 通过 PID 获取进程名称 }
@@ -732,6 +1004,11 @@ begin
   begin
     Result := '';
     if SearchPath(nil, PChar(strFileName), nil, MAX_PATH, Buffer, PathPtr) > 0 then Result := StrPas(Buffer);
+    if Result = '' then
+    begin
+      Result := ExtractFilePath(ParamStr(0)) + c_strPlugins + strFileName;
+      if not FileExists(Result) then Result := '';
+    end;
   end;
 end;
 
@@ -1024,5 +1301,6 @@ initialization
 
 finalization
   FreeJava;
+  FreeAndNil(g_FitWatcher);  { 内嵌窗体校正看门狗，创建时没有 Owner，必须自己释放 }
 
 end.
