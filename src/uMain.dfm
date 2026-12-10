@@ -1,4 +1,4 @@
-object frmMain: TfrmMain
+﻿object frmMain: TfrmMain
   Left = 0
   Top = 0
   Caption = 'DET v4.0'
@@ -29,7 +29,7 @@ object frmMain: TfrmMain
   Font.Charset = GB2312_CHARSET
   Font.Color = clWhite
   Font.Height = -19
-  Font.Name = #23435#20307
+  Font.Name = '宋体'
   Font.Style = []
   GlassFrame.Enabled = True
   GlassFrame.Top = 40
@@ -48,7 +48,7 @@ object frmMain: TfrmMain
     CustomButtons = <
       item
         ButtonType = sbCustom
-        Hint = #21442#25968#35774#32622
+        Hint = '参数设置'
         Width = 46
         ShowHint = True
         OnPaint = tlbrpnl1CustomButtons0Paint
@@ -56,18 +56,21 @@ object frmMain: TfrmMain
       end
       item
         ButtonType = sbCustom
-        Hint = #26368#23567#21270#21040#25176#30424#21306
+        Hint = '最小化到托盘区'
         Width = 46
         ShowHint = True
         OnPaint = tlbrpnl1CustomButtons1Paint
         OnClick = tlbrpnl1CustomButtons1Click
       end>
+    DesignSize = (
+      1103
+      39)
     object btnExpand: TSpeedButton
       Left = 0
       Top = 0
       Width = 49
       Height = 39
-      Hint = #23558#27169#22359#21015#34920#25240#21472
+      Hint = '将模块列表折叠'
       Align = alLeft
       Flat = True
       Glyph.Data = {
@@ -223,7 +226,7 @@ object frmMain: TfrmMain
       Font.Charset = GB2312_CHARSET
       Font.Color = clWhite
       Font.Height = -19
-      Font.Name = #23435#20307
+      Font.Name = '宋体'
       Font.Style = []
       Images = vrtlmglstModule
       ParentColor = False
@@ -251,7 +254,6 @@ object frmMain: TfrmMain
     ParentBackground = False
     ShowCaption = False
     TabOrder = 1
-    ExplicitHeight = 650
     object tvModule: TTreeView
       Left = 0
       Top = 0
@@ -266,7 +268,7 @@ object frmMain: TfrmMain
       Font.Charset = GB2312_CHARSET
       Font.Color = clWhite
       Font.Height = -27
-      Font.Name = #24494#36719#38597#40657
+      Font.Name = '微软雅黑'
       Font.Style = []
       Images = vrtlmglstTreeView
       Indent = 35
@@ -280,7 +282,6 @@ object frmMain: TfrmMain
         00000000FFFFFFFFFFFFFFFF000000000000000000010000000104FB7CDF7EA1
         7B067400002B0000000000000000000000FFFFFFFFFFFFFFFF00000000000000
         0000000000000106FB7CDF7EE14F6F60004EC889}
-      ExplicitHeight = 650
     end
   end
   object pnlPages: TPanel
@@ -295,7 +296,6 @@ object frmMain: TfrmMain
     ParentBackground = False
     ShowCaption = False
     TabOrder = 2
-    ExplicitHeight = 650
     object pnlWelcome: TPanel
       Left = 0
       Top = 0
@@ -308,7 +308,6 @@ object frmMain: TfrmMain
       ParentBackground = False
       ShowCaption = False
       TabOrder = 1
-      ExplicitHeight = 650
       object lblTitle: TLabel
         Left = 176
         Top = 216
@@ -362,7 +361,6 @@ object frmMain: TfrmMain
       ShowCaption = False
       TabOrder = 0
       Visible = False
-      ExplicitHeight = 650
       object rzpgcntrlConfig: TRzPageControl
         Left = 0
         Top = 0
@@ -376,7 +374,7 @@ object frmMain: TfrmMain
         Font.Charset = GB2312_CHARSET
         Font.Color = clWhite
         Font.Height = -24
-        Font.Name = #24494#36719#38597#40657
+        Font.Name = '微软雅黑'
         Font.Style = []
         ParentBackgroundColor = False
         ParentColor = False
@@ -401,11 +399,10 @@ object frmMain: TfrmMain
         TextColors.Unselected = clWhite
         UseGradients = False
         OnPageChange = rzpgcntrlConfigPageChange
-        ExplicitHeight = 650
         FixedDimension = 40
         object rztbshtEXEPath: TRzTabSheet
           Color = 2829099
-          Caption = #36335#24452#37197#32622
+          Caption = '路径配置'
           ExplicitTop = 0
           ExplicitWidth = 0
           ExplicitHeight = 0
@@ -417,7 +414,7 @@ object frmMain: TfrmMain
             Top = 32
             Width = 172
             Height = 31
-            Caption = 'VLC        '#36335#24452#65306
+            Caption = 'VLC        路径：'
           end
           object imgVLCOK: TImage
             Left = 1011
@@ -445,7 +442,7 @@ object frmMain: TfrmMain
             Top = 104
             Width = 170
             Height = 31
-            Caption = 'Chrome '#36335#24452#65306
+            Caption = 'Chrome 路径：'
           end
           object imgChromeOK: TImage
             Left = 1011
@@ -473,14 +470,14 @@ object frmMain: TfrmMain
             Top = 176
             Width = 168
             Height = 31
-            Caption = 'scoop    '#36335#24452#65306
+            Caption = 'scoop    路径：'
           end
           object lblJavaPath: TLabel
             Left = 32
             Top = 251
             Width = 149
             Height = 31
-            Caption = 'Java    '#36335#24452#65306
+            Caption = 'Java    路径：'
           end
           object btnVlcPath: TRzButtonEdit
             Tag = 102
@@ -493,11 +490,11 @@ object frmMain: TfrmMain
             Font.Charset = GB2312_CHARSET
             Font.Color = clBlack
             Font.Height = -24
-            Font.Name = #24494#36719#38597#40657
+            Font.Name = '微软雅黑'
             Font.Style = []
             ParentFont = False
             TabOrder = 1
-            TextHint = 'vlc.exe '#36335#24452
+            TextHint = 'vlc.exe 路径'
             AltBtnNumGlyphs = 1
             ButtonNumGlyphs = 1
             AltBtnKind = bkFolder
@@ -516,11 +513,11 @@ object frmMain: TfrmMain
             Font.Charset = GB2312_CHARSET
             Font.Color = clBlack
             Font.Height = -24
-            Font.Name = #24494#36719#38597#40657
+            Font.Name = '微软雅黑'
             Font.Style = []
             ParentFont = False
             TabOrder = 2
-            TextHint = 'chrome.exe '#36335#24452
+            TextHint = 'chrome.exe 路径'
             AltBtnNumGlyphs = 1
             ButtonNumGlyphs = 1
             AltBtnKind = bkFolder
@@ -539,12 +536,12 @@ object frmMain: TfrmMain
             Font.Charset = GB2312_CHARSET
             Font.Color = clBlack
             Font.Height = -24
-            Font.Name = #24494#36719#38597#40657
+            Font.Name = '微软雅黑'
             Font.Style = []
             ParentFont = False
             ReadOnlyColor = clSilver
             TabOrder = 3
-            TextHint = #33258#21160#26816#27979' scoop '#23433#35013#20301#32622
+            TextHint = '自动检测 scoop 安装位置'
             AltBtnNumGlyphs = 1
             ButtonNumGlyphs = 1
             AltBtnKind = bkFolder
@@ -563,12 +560,12 @@ object frmMain: TfrmMain
             Font.Charset = GB2312_CHARSET
             Font.Color = clBlack
             Font.Height = -24
-            Font.Name = #24494#36719#38597#40657
+            Font.Name = '微软雅黑'
             Font.Style = []
             ParentFont = False
             ReadOnlyColor = clSilver
             TabOrder = 4
-            TextHint = #33258#21160#26816#27979' Java '#23433#35013#20301#32622
+            TextHint = '自动检测 Java 安装位置'
             AltBtnNumGlyphs = 1
             ButtonNumGlyphs = 1
             AltBtnKind = bkFolder
@@ -588,7 +585,7 @@ object frmMain: TfrmMain
         end
         object rztbshtDatabase: TRzTabSheet
           Color = 2829099
-          Caption = #25968#25454#24211#37197#32622
+          Caption = '数据库配置'
           ExplicitTop = 0
           ExplicitWidth = 0
           ExplicitHeight = 0
@@ -604,7 +601,7 @@ object frmMain: TfrmMain
             Font.Charset = GB2312_CHARSET
             Font.Color = clWhite
             Font.Height = -19
-            Font.Name = #24494#36719#38597#40657
+            Font.Name = '微软雅黑'
             Font.Style = []
             HotTrackColor = 7817728
             HotTrackColorSource = htcsHotTrackColorProp
@@ -629,7 +626,7 @@ object frmMain: TfrmMain
             FixedDimension = 42
             object rztbshtDataBaseLink: TRzTabSheet
               Color = 2829099
-              Caption = #25968#25454#24211#36830#25509
+              Caption = '数据库连接'
               ExplicitTop = 0
               ExplicitWidth = 0
               ExplicitHeight = 0
@@ -642,7 +639,7 @@ object frmMain: TfrmMain
                 Width = 713
                 Height = 511
                 Anchors = [akLeft, akTop, akBottom]
-                Caption = #30331#24405#39564#35777#65306
+                Caption = '登录验证：'
                 TabOrder = 0
                 ExplicitHeight = 480
                 DesignSize = (
@@ -653,28 +650,28 @@ object frmMain: TfrmMain
                   Top = 49
                   Width = 76
                   Height = 25
-                  Caption = #30331#24405#34920#65306
+                  Caption = '登录表：'
                 end
                 object lblLoginNameField: TLabel
                   Left = 23
                   Top = 116
                   Width = 133
                   Height = 25
-                  Caption = #30331#24405#21517#31216#23383#27573#65306
+                  Caption = '登录名称字段：'
                 end
                 object lblLoginPassField: TLabel
                   Left = 23
                   Top = 184
                   Width = 133
                   Height = 25
-                  Caption = #30331#24405#23494#30721#23383#27573#65306
+                  Caption = '登录密码字段：'
                 end
                 object btnLoginCheckSave: TSpeedButton
                   Left = 572
                   Top = 368
                   Width = 125
                   Height = 50
-                  Caption = #20445#23384
+                  Caption = '保存'
                   ImageIndex = 2
                   ImageName = 'save'
                   Enabled = False
@@ -686,14 +683,14 @@ object frmMain: TfrmMain
                   Top = 240
                   Width = 129
                   Height = 25
-                  Caption = #23494#30721#26657#39564'DLL'#65306
+                  Caption = '密码校验DLL：'
                 end
                 object lblLoginDLLFunc: TLabel
                   Left = 23
                   Top = 304
                   Width = 133
                   Height = 25
-                  Caption = #23494#30721#26657#39564#20989#25968#65306
+                  Caption = '密码校验函数：'
                 end
                 object cbbLoginTable: TComboBox
                   Left = 197
@@ -706,7 +703,7 @@ object frmMain: TfrmMain
                   Font.Charset = GB2312_CHARSET
                   Font.Color = clBlack
                   Font.Height = -21
-                  Font.Name = #24494#36719#38597#40657
+                  Font.Name = '微软雅黑'
                   Font.Style = []
                   ParentFont = False
                   TabOrder = 0
@@ -723,7 +720,7 @@ object frmMain: TfrmMain
                   Font.Charset = GB2312_CHARSET
                   Font.Color = clBlack
                   Font.Height = -21
-                  Font.Name = #24494#36719#38597#40657
+                  Font.Name = '微软雅黑'
                   Font.Style = []
                   ParentFont = False
                   TabOrder = 1
@@ -739,7 +736,7 @@ object frmMain: TfrmMain
                   Font.Charset = GB2312_CHARSET
                   Font.Color = clBlack
                   Font.Height = -21
-                  Font.Name = #24494#36719#38597#40657
+                  Font.Name = '微软雅黑'
                   Font.Style = []
                   ParentFont = False
                   TabOrder = 2
@@ -755,12 +752,12 @@ object frmMain: TfrmMain
                   Font.Charset = GB2312_CHARSET
                   Font.Color = clBlack
                   Font.Height = -21
-                  Font.Name = #24494#36719#38597#40657
+                  Font.Name = '微软雅黑'
                   Font.Style = []
                   FrameVisible = True
                   ParentFont = False
                   TabOrder = 3
-                  TextHint = #36827#34892#23494#30721#26657#39564#30340' DLL '#36335#24452
+                  TextHint = '进行密码校验的 DLL 路径'
                   AltBtnNumGlyphs = 1
                   ButtonNumGlyphs = 1
                   AltBtnKind = bkFolder
@@ -780,7 +777,7 @@ object frmMain: TfrmMain
                   Font.Charset = GB2312_CHARSET
                   Font.Color = clBlack
                   Font.Height = -21
-                  Font.Name = #24494#36719#38597#40657
+                  Font.Name = '微软雅黑'
                   Font.Style = []
                   ParentFont = False
                   ParentShowHint = False
@@ -794,7 +791,7 @@ object frmMain: TfrmMain
                 Top = 16
                 Width = 200
                 Height = 49
-                Caption = #36830#25509
+                Caption = '连接'
                 ImageIndex = 3
                 ImageName = 'db'
                 Images = vrtlmglstButton
@@ -806,7 +803,7 @@ object frmMain: TfrmMain
                 Top = 16
                 Width = 200
                 Height = 49
-                Caption = #26029#24320
+                Caption = '断开'
                 Enabled = False
                 ImageIndex = 4
                 ImageName = 'disconn.pnd'
@@ -819,7 +816,7 @@ object frmMain: TfrmMain
                 Top = 16
                 Width = 200
                 Height = 49
-                Caption = #21024#38500
+                Caption = '删除'
                 Enabled = False
                 ImageIndex = 5
                 ImageName = 'del'
@@ -841,10 +838,7 @@ object frmMain: TfrmMain
         end
         object rztbshtModuleConfig: TRzTabSheet
           Color = 2829099
-          Caption = #27169#22359#37197#32622
-          ExplicitTop = 0
-          ExplicitWidth = 0
-          ExplicitHeight = 0
+          Caption = '模块配置'
           object rzpgcntrlModuleSortAndExeManager: TRzPageControl
             Left = 0
             Top = 0
@@ -857,7 +851,7 @@ object frmMain: TfrmMain
             Font.Charset = GB2312_CHARSET
             Font.Color = clWhite
             Font.Height = -19
-            Font.Name = #24494#36719#38597#40657
+            Font.Name = '微软雅黑'
             Font.Style = []
             HotTrackColor = 7817728
             HotTrackColorSource = htcsHotTrackColorProp
@@ -878,11 +872,10 @@ object frmMain: TfrmMain
             TextColors.Unselected = clWhite
             UseGradients = False
             OnChange = rzpgcntrlModuleSortAndExeManagerChange
-            ExplicitHeight = 610
             FixedDimension = 41
             object rztbshtModuleSort: TRzTabSheet
               Color = 2829099
-              Caption = #27169#22359#26174#31034#39034#24207
+              Caption = '模块显示顺序'
               ExplicitTop = 0
               ExplicitWidth = 0
               ExplicitHeight = 0
@@ -901,7 +894,7 @@ object frmMain: TfrmMain
                 Font.Charset = GB2312_CHARSET
                 Font.Color = clWhite
                 Font.Height = -19
-                Font.Name = #23435#20307
+                Font.Name = '宋体'
                 Font.Style = []
                 ParentBackground = False
                 ParentFont = False
@@ -913,7 +906,7 @@ object frmMain: TfrmMain
                   Top = 80
                   Width = 125
                   Height = 50
-                  Caption = #19979#31227
+                  Caption = '下移'
                   ImageIndex = 1
                   ImageName = 'down'
                   Images = vrtlmglstButton
@@ -926,7 +919,7 @@ object frmMain: TfrmMain
                   Top = 16
                   Width = 125
                   Height = 50
-                  Caption = #19978#31227
+                  Caption = '上移'
                   ImageIndex = 0
                   ImageName = 'up'
                   Images = vrtlmglstButton
@@ -939,7 +932,7 @@ object frmMain: TfrmMain
                   Top = 159
                   Width = 125
                   Height = 50
-                  Caption = #20445#23384
+                  Caption = '保存'
                   ImageIndex = 2
                   ImageName = 'save'
                   Images = vrtlmglstButton
@@ -962,7 +955,7 @@ object frmMain: TfrmMain
                 Font.Charset = GB2312_CHARSET
                 Font.Color = clWhite
                 Font.Height = -35
-                Font.Name = #24494#36719#38597#40657
+                Font.Name = '微软雅黑'
                 Font.Style = []
                 HideSelection = False
                 Images = vrtlmglstTreeView
@@ -972,15 +965,11 @@ object frmMain: TfrmMain
                 RightClickSelect = True
                 TabOrder = 1
                 OnChange = tvModuleSortChange
-                ExplicitHeight = 540
               end
             end
             object rztbshtModuleEXE: TRzTabSheet
               Color = 2829099
-              Caption = 'EXE '#27169#22359#31649#29702
-              ExplicitTop = 0
-              ExplicitWidth = 0
-              ExplicitHeight = 0
+              Caption = 'EXE 模块管理'
               DesignSize = (
                 703
                 599)
@@ -995,26 +984,26 @@ object frmMain: TfrmMain
                 Color = 3947580
                 Columns = <
                   item
-                    Caption = #21517#31216
+                    Caption = '名称'
                     Width = 470
                   end
                   item
-                    Caption = #27169#22359
+                    Caption = '模块'
                     Width = 300
                   end
                   item
-                    Caption = #31867#21517
+                    Caption = '类名'
                     Width = 200
                   end
                   item
-                    Caption = #26631#39064#21517
+                    Caption = '标题名'
                     Width = 700
                   end>
                 Ctl3D = False
                 Font.Charset = GB2312_CHARSET
                 Font.Color = clWhite
                 Font.Height = -16
-                Font.Name = #24494#36719#38597#40657
+                Font.Name = '微软雅黑'
                 Font.Style = []
                 GridLines = True
                 ReadOnly = True
@@ -1024,7 +1013,6 @@ object frmMain: TfrmMain
                 ViewStyle = vsReport
                 OnClick = lvModuleEXEClick
                 OnDblClick = lvModuleEXEDblClick
-                ExplicitHeight = 540
               end
               object pnlModuleEXE: TPanel
                 Left = 542
@@ -1038,19 +1026,18 @@ object frmMain: TfrmMain
                 Font.Charset = GB2312_CHARSET
                 Font.Color = clWhite
                 Font.Height = -19
-                Font.Name = #23435#20307
+                Font.Name = '宋体'
                 Font.Style = []
                 ParentBackground = False
                 ParentFont = False
                 ShowCaption = False
                 TabOrder = 1
-                ExplicitHeight = 508
                 object btnAddModuleEXE: TSpeedButton
                   Left = 12
                   Top = 16
                   Width = 125
                   Height = 50
-                  Caption = #28155#21152
+                  Caption = '添加'
                   ImageIndex = 6
                   ImageName = 'addexe'
                   Images = vrtlmglstButton
@@ -1062,7 +1049,7 @@ object frmMain: TfrmMain
                   Top = 179
                   Width = 125
                   Height = 50
-                  Caption = #21024#38500
+                  Caption = '删除'
                   ImageIndex = 7
                   ImageName = 'delexe'
                   Images = vrtlmglstButton
@@ -1075,7 +1062,7 @@ object frmMain: TfrmMain
                   Top = 97
                   Width = 125
                   Height = 50
-                  Caption = #20462#25913
+                  Caption = '修改'
                   ImageIndex = 8
                   ImageName = 'mod'
                   Images = vrtlmglstButton
@@ -1089,7 +1076,7 @@ object frmMain: TfrmMain
         end
         object rztbshtSystem: TRzTabSheet
           Color = 2829099
-          Caption = #31995#32479#37197#32622
+          Caption = '系统配置'
           ExplicitTop = 0
           ExplicitWidth = 0
           ExplicitHeight = 0
@@ -1101,14 +1088,14 @@ object frmMain: TfrmMain
             Top = 32
             Width = 192
             Height = 31
-            Caption = #31243#24207#26631#39064#26639#25991#26412#65306
+            Caption = '程序标题栏文本：'
           end
           object lblOnlyOneInstance: TLabel
             Left = 48
             Top = 88
             Width = 240
             Height = 31
-            Caption = #21482#20801#35768#36816#34892#19968#20010#23454#20363#65306
+            Caption = '只允许运行一个实例：'
           end
           object edtAppTile: TEdit
             Left = 304
@@ -1119,7 +1106,7 @@ object frmMain: TfrmMain
             Font.Charset = GB2312_CHARSET
             Font.Color = clBlack
             Font.Height = -24
-            Font.Name = #24494#36719#38597#40657
+            Font.Name = '微软雅黑'
             Font.Style = []
             ParentFont = False
             TabOrder = 0
@@ -1132,11 +1119,11 @@ object frmMain: TfrmMain
             Font.Charset = GB2312_CHARSET
             Font.Color = 3947580
             Font.Height = -24
-            Font.Name = #24494#36719#38597#40657
+            Font.Name = '微软雅黑'
             Font.Style = []
             ParentFont = False
-            StateCaptions.CaptionOn = #26159
-            StateCaptions.CaptionOff = #21542
+            StateCaptions.CaptionOn = '是'
+            StateCaptions.CaptionOff = '否'
             TabOrder = 1
           end
         end
@@ -1485,14 +1472,14 @@ object frmMain: TfrmMain
     Left = 64
     Top = 315
     object mniShow: TMenuItem
-      Caption = #26174#31034
+      Caption = '显示'
       OnClick = mniShowClick
     end
     object mniLine01: TMenuItem
       Caption = '-'
     end
     object mniExit: TMenuItem
-      Caption = #36864#20986
+      Caption = '退出'
       OnClick = mniExitClick
     end
   end
@@ -2131,16 +2118,16 @@ object frmMain: TfrmMain
     Top = 413
   end
   object UniConnectDialog: TUniConnectDialog
-    DatabaseLabel = #24211#21517#31216
-    PortLabel = #31471#21475
-    ProviderLabel = #25968#25454#24211#31867#22411
+    DatabaseLabel = '库名称'
+    PortLabel = '端口'
+    ProviderLabel = '数据库类型'
     SavePassword = True
-    Caption = #25968#25454#24211#36830#25509
-    UsernameLabel = #29992#25143#21517#31216
-    PasswordLabel = #23494#30721
-    ServerLabel = #26381#21153#22120'IP'
-    ConnectButton = #36830#25509
-    CancelButton = #21462#28040
+    Caption = '数据库连接'
+    UsernameLabel = '用户名称'
+    PasswordLabel = '密码'
+    ServerLabel = '服务器IP'
+    ConnectButton = '连接'
+    CancelButton = '取消'
     LabelSet = lsCustom
     Left = 651
     Top = 341

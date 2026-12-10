@@ -628,8 +628,9 @@ end;
 procedure TfrmMain.ShowWelcomePage;
 begin
   pgModule.ShowPage(nil);
-  pgModule.TabIndex := -1;
+  pgModule.TabIndex  := -1;
   pnlWelcome.Visible := True;
+  Resize;
 end;
 
 { 激活指定序号的页签（强制触发 OnChangeTab） }
