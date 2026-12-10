@@ -2,13 +2,13 @@ unit uMain;
 
 interface
 
-uses Winapi.Windows, Winapi.Messages, Winapi.ShellAPI, System.SysUtils, System.Classes, System.Types, System.UITypes, System.Math,
+uses Winapi.Windows, Winapi.Messages, Winapi.ShellAPI, Winapi.Dwmapi, System.SysUtils, System.Classes, System.Types, System.UITypes, System.Math,
      System.ImageList, System.Actions, System.IOUtils, System.IniFiles, System.Generics.Collections, System.Generics.Defaults, System.Diagnostics,
-	 Vcl.Forms, Vcl.Controls, Vcl.StdCtrls, Vcl.ExtCtrls, Vcl.ComCtrls, Vcl.Grids, Vcl.ToolWin, Vcl.Buttons, Vcl.ActnList, Vcl.Menus,
-     Vcl.ImgList, Vcl.ValEdit, Vcl.ActnMan, Vcl.ActnMenus, Vcl.ImageCollection,
-     Vcl.VirtualImageList, Vcl.PlatformDefaultStyleActnCtrls, Vcl.StdStyleActnCtrls, Vcl.ActnCtrls, Vcl.Dialogs, Vcl.Graphics, Vcl.Clipbrd, Vcl.Imaging.jpeg, Vcl.Imaging.pngimage,
-     VirtualTrees.BaseTree, VirtualTrees.BaseAncestorVCL, VirtualTrees, VirtualTrees.Types, VirtualTrees.AncestorVCL,
-     uImageKit, uThumbEngine, uAbout, uProps, Vcl.BaseImageCollection, Winapi.Dwmapi;
+	 Vcl.Forms, Vcl.Controls, Vcl.StdCtrls, Vcl.ExtCtrls, Vcl.ComCtrls, Vcl.Grids, Vcl.ToolWin, Vcl.Buttons, Vcl.ActnList, Vcl.Menus, Vcl.StdActnMenus, 
+     Vcl.ImgList, Vcl.ValEdit, Vcl.ActnMan, Vcl.ActnMenus, Vcl.ImageCollection, Vcl.VirtualImageList, Vcl.PlatformDefaultStyleActnCtrls, Vcl.Dialogs,  
+	 Vcl.StdStyleActnCtrls, Vcl.ActnCtrls, Vcl.Graphics, Vcl.Clipbrd, Vcl.Imaging.jpeg, Vcl.Imaging.pngimage, Vcl.BaseImageCollection,
+     VirtualTrees.BaseTree, VirtualTrees.BaseAncestorVCL, VirtualTrees, VirtualTrees.Types, VirtualTrees.AncestorVCL, 
+	 uDarkMenu, uImageKit, uThumbEngine, uAbout, uProps;
 
 const
   APP_TITLE       = '看图软件 PicView';
@@ -36,12 +36,6 @@ const
   { 页签的高度与宽度 }
   TAB_HEIGHT = 30;
   TAB_WIDTH  = 132;
-  { 右键菜单项额外增加的垂直高度(像素) }
-  PV_MENU_ITEM_VPAD = 10;
-  { ActionBar 弹出子菜单项额外增加的垂直高度(像素) }
-  PV_SUBMENU_ITEM_VPAD = 12;
-  { ActionBar 弹出子菜单项文字统一左边界(像素), 保证有/无图标项文字对齐 }
-  PV_SUBMENU_TEXT_X = 44;
   { 菜单条首个按钮距窗体左边缘的间距(像素); 下拉弹窗 X 会跟随此值 }
   PV_MENU_HORZ_MARGIN = 8;
   { 取页签矩形用的 comctl32 消息 }
@@ -290,14 +284,12 @@ type
     procedure lvBrowseDblClick(Sender: TObject);
     procedure lvBrowseMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
     procedure PopupMenuBrowsePopup(Sender: TObject);
-    procedure PvMenuItemMeasure(Sender: TObject; ACanvas: TCanvas; var Width, Height: Integer);
-    procedure PvMenuItemDraw(Sender: TObject; ACanvas: TCanvas; ARect: TRect; State: TOwnerDrawState);
     procedure PvToolBarDraw(Sender: TToolBar; Button: TToolButton; State: TCustomDrawState; var DefaultDraw: Boolean);
+    procedure InitDarkMenuStyle;              // 把本程序的配色 / 度量交给 uDarkMenu
     procedure SetupDarkPopup(AMenu: TPopupMenu);
     procedure ApplyDarkTheme;
     procedure EnableDarkTitleBar;
     procedure EnableNativeDarkMode;
-    procedure PvMenuGetPopupClass(Sender: TObject; var PopupClass: TCustomPopupClass);
     procedure miPbOpenFolderClick(Sender: TObject);
     procedure ImageMainMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
     procedure ImageMainMouseMove(Sender: TObject; Shift: TShiftState; X, Y: Integer);
@@ -485,92 +477,54 @@ var
 
 implementation
 
-uses Vcl.StdActnMenus;
-
 {$R *.dfm}
 
-{ ActionBar 子菜单项垂直间距 }
+{ ---- 菜单绘制全部交给 uDarkMenu（Common\uDarkMenu.pas）----
+  原来的 TPvMenuItem / TPvMenuPopup / PvMenuItemMeasure / PvMenuItemDraw /
+  PvMenuGetPopupClass 已删除：菜单栏、下拉子菜单、右键弹出菜单的配色与度量
+  统一由 uDarkMenu 提供，换配色只需要改 InitDarkMenuStyle 里的一个记录。 }
 
-type
-  { 菜单项未设 ImageIndex，GetImageSize 返回 (0,0)，VirtualImageList 尺寸无效；
-    直接覆盖 CalcBounds 增加控件高度，文字/图标按实际 Height 居中 }
-  TPvMenuItem = class(TStandardMenuItem)
-  protected
-    procedure CalcBounds; override;
-    procedure DrawSeparator(const Offset: Integer); override;
-  end;
-
-  { 让本 popup 的菜单项与各级子 popup 都使用上面的自定义类 }
-  TPvMenuPopup = class(TStandardMenuPopup)
-  private
-    procedure PvGetControlClass(Sender: TCustomActionBar; AnItem: TActionClient;
-      var ControlClass: TCustomActionControlClass);
-    procedure PvGetPopupClass(Sender: TObject; var PopupClass: TCustomPopupClass);
-  public
-    constructor Create(AOwner: TComponent); override;
-  end;
-
-procedure TPvMenuItem.CalcBounds;
+procedure TfrmPicView.InitDarkMenuStyle;
 var
-  R: TRect;
-  Delta: Integer;
+  S: TDarkMenuStyle;
 begin
-  inherited CalcBounds;
-  { 分隔线保持系统原高，不跟随普通菜单项一起加高 }
-  if (Height <= 0) or Separator then Exit;
-
-  CalcLayout;  { 图标按新高度重新垂直居中 }
-
-  { VCL 对有图标项把 TextBounds 放在图标右侧, 无图标项则顶到最左, 导致文字不对齐。
-    这里强制所有项的文字左边界统一到 PV_SUBMENU_TEXT_X, 并同步调整宽度。
-    图标仍由 VCL 自动绘制(GlyphPos 不动), 位置在文字左侧。 }
-  R := TextBounds;
-  Delta := PV_SUBMENU_TEXT_X - R.Left;
-  if Delta <> 0 then
-  begin
-    OffsetRect(R, Delta, 0);
-    TextBounds := R;
-    Width := Width + Delta;
-  end;
-  SetBounds(Left, Top, Width, Height + PV_SUBMENU_ITEM_VPAD);
+  S := DarkMenuDefaultStyle;
+  S.BarColor     := PV_DARK_BAR;        // 菜单栏 / 下拉 / 右键菜单底色
+  S.ItemColor    := PV_DARK_ACCENT;     // 选中 / 悬停行
+  S.BorderColor  := PV_DARK_BORDER;     // 边框、分隔线
+  S.TextColor    := clWhite;
+  S.DimTextColor := PV_DARK_TEXT_DIM;   // 禁用项、快捷键
+  S.AccentColor  := clWhite;            // 勾选标记
+  S.ShadowColor  := PV_DARK_BG;
+  { 度量沿用原来的常量（96 DPI 设计值，uDarkMenu 按当前字体 / DPI 换算） }
+  S.SubItemPadV  := 12;                 // 原 PV_SUBMENU_ITEM_VPAD
+  S.SubTextX     := 44;                 // 原 PV_SUBMENU_TEXT_X
+  S.CheckCol     := 26;
+  { 字号基准必须等于 DFM 里 MenuMain.Font.Height 的绝对值 }
+  S.RefFontH     := Abs(MenuMain.Font.Height);
+  { 右键菜单字号（96 DPI 像素高度）：原来走 Screen.MenuFont.Size = 14，
+    14pt 在 96 DPI 下约 19px }
+  S.PopupFontH   := 19;
+  DarkMenuSetStyle(S);
 end;
 
-procedure TPvMenuItem.DrawSeparator(const Offset: Integer);
+procedure TfrmPicView.SetupDarkPopup(AMenu: TPopupMenu);
 var
-  CY: Integer;
+  F: TFont;
 begin
-  { VCL 原生 DrawSeparator 会画阴影线 + 高光线两条线，深色底上看着像三条；
-    这里只画一条深色线，且分隔线不再被拉高 }
-  CY := ClientHeight div 2;
-  Canvas.Pen.Color := PV_DARK_BORDER;
-  Canvas.Pen.Width := 1;
-  Canvas.MoveTo(13, CY);
-  Canvas.LineTo(ClientWidth - 13, CY);
-end;
-
-constructor TPvMenuPopup.Create(AOwner: TComponent);
-begin
-  inherited Create(AOwner);
-  OnGetControlClass := PvGetControlClass;
-  OnGetPopupClass := PvGetPopupClass;
-end;
-
-procedure TPvMenuPopup.PvGetControlClass(Sender: TCustomActionBar;
-  AnItem: TActionClient; var ControlClass: TCustomActionControlClass);
-begin
-  if ControlClass = TStandardMenuItem then
-    ControlClass := TPvMenuItem;
-end;
-
-procedure TPvMenuPopup.PvGetPopupClass(Sender: TObject;
-  var PopupClass: TCustomPopupClass);
-begin
-  PopupClass := TPvMenuPopup;
-end;
-
-procedure TfrmPicView.PvMenuGetPopupClass(Sender: TObject; var PopupClass: TCustomPopupClass);
-begin
-  PopupClass := TPvMenuPopup;
+  if AMenu = nil then Exit;
+  { uDarkMenu 只从字体里取“名称 + 高度”做换算基准，用完即弃。
+    名称沿用 Screen.MenuFont（微软雅黑），高度对齐菜单栏字体，
+    这样 PopupFontH 的比例换算与菜单栏保持一致。
+    第三个参数传宿主窗口句柄：字号按该窗口所在屏幕的实际 DPI 缩放。 }
+  F := TFont.Create;
+  try
+    F.Name   := Screen.MenuFont.Name;
+    F.Height := MenuMain.Font.Height;
+    DarkMenuSetupPopup(AMenu, F, IfThen(HandleAllocated, Handle, 0));
+  finally
+    F.Free;
+  end;
 end;
 
 { TTabInfo }
@@ -2936,100 +2890,6 @@ begin
   Msg.Result := 0;
 end;
 
-procedure TfrmPicView.PvMenuItemMeasure(Sender: TObject; ACanvas: TCanvas;
-  var Width, Height: Integer);
-begin
-  { 分隔线少加一些，避免过高 }
-  if (Sender is TMenuItem) and (TMenuItem(Sender).Caption = '-') then
-    Inc(Height, PV_MENU_ITEM_VPAD div 2)
-  else
-    Inc(Height, PV_MENU_ITEM_VPAD);
-end;
-
-procedure TfrmPicView.SetupDarkPopup(AMenu: TPopupMenu);
-var
-  I: Integer;
-begin
-  if AMenu = nil then Exit;
-  AMenu.OwnerDraw := True;
-  for I := 0 to AMenu.Items.Count - 1 do
-  begin
-    AMenu.Items[I].OnMeasureItem := PvMenuItemMeasure;
-    AMenu.Items[I].OnAdvancedDrawItem := PvMenuItemDraw;
-  end;
-end;
-
-procedure TfrmPicView.PvMenuItemDraw(Sender: TObject; ACanvas: TCanvas;
-  ARect: TRect; State: TOwnerDrawState);
-var
-  It: TMenuItem;
-  LImages: TCustomImageList;
-  S, K: string;
-  R, KR: TRect;
-  CY: Integer;
-begin
-  if not (Sender is TMenuItem) then Exit;
-  It := TMenuItem(Sender);
-
-  ACanvas.Brush.Style := bsSolid;
-  if odSelected in State then
-    ACanvas.Brush.Color := PV_DARK_ACCENT
-  else
-    ACanvas.Brush.Color := PV_DARK_BAR;
-  ACanvas.FillRect(ARect);
-
-  CY := (ARect.Top + ARect.Bottom) div 2;
-  if It.IsLine then
-  begin
-    ACanvas.Pen.Color := PV_DARK_BORDER;
-    ACanvas.Pen.Width := 1;
-    ACanvas.MoveTo(ARect.Left + 8, CY);
-    ACanvas.LineTo(ARect.Right - 8, CY);
-    Exit;
-  end;
-
-  if It.Checked then
-  begin
-    ACanvas.Pen.Color := clWhite;
-    ACanvas.Pen.Width := 2;
-    ACanvas.MoveTo(ARect.Left + 7, CY - 1);
-    ACanvas.LineTo(ARect.Left + 11, CY + 3);
-    ACanvas.LineTo(ARect.Left + 18, CY - 5);
-  end;
-
-  LImages := It.GetImageList;
-  if (LImages <> nil) and (It.ImageIndex >= 0) and
-     (It.ImageIndex < LImages.Count) then
-    LImages.Draw(ACanvas, ARect.Left + 26, CY - LImages.Height div 2,
-      It.ImageIndex, It.Enabled);
-
-  if odDisabled in State then
-    ACanvas.Font.Color := PV_DARK_TEXT_DIM
-  else
-    ACanvas.Font.Color := clWhite;
-
-  R := ARect;
-  R.Left := R.Left + 52;
-  R.Right := R.Right - 12;
-  KR := R;
-  K := '';
-  if It.ShortCut <> 0 then
-  begin
-    K := ShortCutToText(It.ShortCut);
-    KR.Left := KR.Right - 96;
-    ACanvas.Brush.Style := bsClear;
-    DrawTextW(ACanvas.Handle, PWideChar(K), Length(K), KR,
-      DT_RIGHT or DT_VCENTER or DT_SINGLELINE or DT_NOPREFIX);
-    R.Right := KR.Left - 6;
-  end;
-
-  S := StringReplace(It.Caption, '&', '', [rfReplaceAll]);
-  ACanvas.Brush.Style := bsClear;
-  DrawTextW(ACanvas.Handle, PWideChar(S), Length(S), R,
-    DT_LEFT or DT_VCENTER or DT_SINGLELINE or DT_NOPREFIX or DT_END_ELLIPSIS);
-  ACanvas.Brush.Style := bsSolid;
-end;
-
 procedure TfrmPicView.PvToolBarDraw(Sender: TToolBar; Button: TToolButton;
   State: TCustomDrawState; var DefaultDraw: Boolean);
 var
@@ -3147,40 +3007,17 @@ begin
     end;
   end;
 
-  { ActionMainMenuBar / submenu:
-    'Platform Default' paints menus through uxtheme and ignores ColorMap,
-    so switch the ActionManager to the built-in 'Standard' action-bar style,
-    whose menu bar, popup and items are all drawn from ColorMap.
-    This is NOT a VCL Style / skin. Setting Style also recreates ColorMap,
-    so do it BEFORE assigning the colors below. }
-  ActionManager1.Style := StandardStyle;
-  MenuMain.OnGetPopupClass := PvMenuGetPopupClass;
+  { ActionMainMenuBar / 下拉子菜单 / 右键菜单：全部交给 uDarkMenu 绘制。
+    它内部会：
+      1) 把 ActionManager 切到 'Standard' 控件集（纯 GDI，非 VCL 皮肤），
+         'Platform Default' 走 uxtheme，ColorMap 完全不参与；
+      2) 挂色图 + 自定义的菜单项 / 弹出类（行高、文字左边界、分隔线、白色大三角）；
+      3) 按当前字体重算栏高、每项右侧留白与项间距。
+    换配色只需要改 InitDarkMenuStyle 里的那个记录。 }
+  InitDarkMenuStyle;
+  DarkMenuInitBar(ActionManager1, MenuMain);
   MenuMain.HorzMargin := PV_MENU_HORZ_MARGIN;  { 菜单条/下拉弹窗整体离左边缘 }
-  MenuMain.Color := PV_DARK_BAR;
-  MenuMain.Font.Color := clWhite;
-  if MenuMain.ColorMap <> nil then
-  begin
-    MenuMain.ColorMap.Color := PV_DARK_BAR;
-    MenuMain.ColorMap.MenuColor := PV_DARK_BAR;
-    MenuMain.ColorMap.FontColor := clWhite;
-    MenuMain.ColorMap.HotFontColor := clWhite;
-    MenuMain.ColorMap.SelectedFontColor := clWhite;
-    MenuMain.ColorMap.BtnSelectedFont := clWhite;
-    MenuMain.ColorMap.DisabledFontColor := PV_DARK_TEXT_DIM;
-    MenuMain.ColorMap.DisabledFontShadow := PV_DARK_BAR;
-    MenuMain.ColorMap.SelectedColor := PV_DARK_ACCENT;
-    MenuMain.ColorMap.HighlightColor := PV_DARK_ACCENT;
-    MenuMain.ColorMap.BtnSelectedColor := PV_DARK_ACCENT;
-    MenuMain.ColorMap.BtnFrameColor := PV_DARK_BORDER;
-    MenuMain.ColorMap.HotColor := PV_DARK_ACCENT;
-    MenuMain.ColorMap.UnusedColor := PV_DARK_BAR;
-    MenuMain.ColorMap.FrameTopLeftInner := PV_DARK_BORDER;
-    MenuMain.ColorMap.FrameTopLeftOuter := PV_DARK_BORDER;
-    MenuMain.ColorMap.FrameBottomRightInner := PV_DARK_BORDER;
-    MenuMain.ColorMap.FrameBottomRightOuter := PV_DARK_BORDER;
-    MenuMain.ColorMap.ShadowColor := PV_DARK_BG;
-  end;
-  MenuMain.Invalidate;
+  DarkMenuLayoutBar(MenuMain);
 
   ToolBarBrowse.Color := PV_DARK_BAR;
   ToolBarView.Color := PV_DARK_BAR;
@@ -3275,6 +3112,7 @@ begin
   Screen.MenuFont.Name := 'Microsoft YaHei';
   Screen.MenuFont.Size := 14;
   MenuMain.AllowHiding := True;
+  InitDarkMenuStyle;          // 先把配色交给 uDarkMenu，右键菜单自绘才拿得到
   SetupDarkPopup(PopupMenuBrowse);
   SetupDarkPopup(PopupMenuThumbs);
   SetupDarkPopup(PopupMenuTabs);
@@ -3331,6 +3169,12 @@ begin
   DragAcceptFiles(Handle, True);
   EnableDarkTitleBar;
   EnableNativeDarkMode;
+  { 窗口句柄就绪后按实际字体 / DPI 再校正一次菜单栏，并重新取一次右键菜单的 DPI }
+  DarkMenuLayoutBar(MenuMain);
+  SetupDarkPopup(PopupMenuBrowse);
+  SetupDarkPopup(PopupMenuThumbs);
+  SetupDarkPopup(PopupMenuTabs);
+  SetupDarkPopup(PopupMenuView);
   { 上次浏览过的目录保留在地址栏历史里, 随时可以一键回去 }
   if (FFolder <> '') and (not IsDrivesRoot(FFolder)) then
     if cbPath.Items.IndexOf(FFolder) < 0 then

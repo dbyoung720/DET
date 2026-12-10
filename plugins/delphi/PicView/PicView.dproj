@@ -134,6 +134,7 @@
         <DCCReference Include="TurboJpeg\src\TurboJpeg.CRT.pas"/>
         <DCCReference Include="TurboJpeg\src\TurboJpeg.Force.pas"/>
         <DCCReference Include="TurboJpeg\src\TurboJpeg.Static.pas"/>
+        <DCCReference Include="..\Common\uDarkMenu.pas"/>
         <DCCReference Include="uMain.pas">
             <Form>frmPicView</Form>
         </DCCReference>

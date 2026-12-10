@@ -133,6 +133,9 @@
         <DCCReference Include="Unit1.pas">
             <Form>frmVideoPlayer</Form>
         </DCCReference>
+        <DCCReference Include="..\Common\uDarkMenu.pas"/>
+        <DCCReference Include="..\Common\uTheme.pas"/>
+        <DCCReference Include="..\Common\uTrackBar.pas"/>
         <DCCReference Include="LAVFilters\DSCommon.pas"/>
         <DCCReference Include="LAVFilters\DSPlayer.pas"/>
         <DCCReference Include="LAVFilters\OsdWin.pas"/>

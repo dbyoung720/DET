@@ -1,7 +1,7 @@
-object frmVideoPlayer: TfrmVideoPlayer
+﻿object frmVideoPlayer: TfrmVideoPlayer
   Left = 0
   Top = 0
-  Caption = #35270#39057#25773#25918#22120' 1.0'
+  Caption = '视频播放器 1.0'
   ClientHeight = 525
   ClientWidth = 884
   Color = clBtnFace
@@ -30,12 +30,13 @@ object frmVideoPlayer: TfrmVideoPlayer
     EdgeOuter = esNone
     Font.Charset = DEFAULT_CHARSET
     Font.Color = clBlack
-    Font.Height = -27
+    Font.Height = -22
     Font.Name = 'Microsoft YaHei'
     Font.Style = [fsBold]
     HorzMargin = 8
     Spacing = 24
     VertMargin = 4
+    ExplicitWidth = 878
   end
   object PnlVideo: TPanel
     Left = 0
@@ -48,10 +49,8 @@ object frmVideoPlayer: TfrmVideoPlayer
     Color = clBlack
     ParentBackground = False
     TabOrder = 1
-    ExplicitLeft = 360
-    ExplicitTop = 264
-    ExplicitWidth = 185
-    ExplicitHeight = 41
+    ExplicitWidth = 878
+    ExplicitHeight = 421
   end
   object PnlBottom: TPanel
     Left = 0
@@ -61,21 +60,28 @@ object frmVideoPlayer: TfrmVideoPlayer
     Align = alBottom
     BevelOuter = bvNone
     Caption = 'PnlBottom'
+    Color = 2829099
     ParentBackground = False
     ShowCaption = False
     TabOrder = 2
-    ExplicitLeft = 32
-    ExplicitTop = 475
+    ExplicitTop = 452
+    ExplicitWidth = 878
     DesignSize = (
       884
       56)
     object LblTime: TLabel
-      Left = 668
+      Left = 800
       Top = 14
       Width = 66
       Height = 13
       Anchors = [akTop, akRight]
       Caption = '00:00 / 00:00'
+      Font.Charset = DEFAULT_CHARSET
+      Font.Color = clWhite
+      Font.Height = -11
+      Font.Name = 'Tahoma'
+      Font.Style = []
+      ParentFont = False
     end
     object LblState: TLabel
       Left = 8
@@ -84,11 +90,17 @@ object frmVideoPlayer: TfrmVideoPlayer
       Height = 18
       Anchors = [akLeft, akTop, akRight]
       AutoSize = False
+      Font.Charset = DEFAULT_CHARSET
+      Font.Color = clWhite
+      Font.Height = -11
+      Font.Name = 'Tahoma'
+      Font.Style = []
+      ParentFont = False
     end
     object SeekBar: TTrackBar
       Left = 8
       Top = 6
-      Width = 560
+      Width = 673
       Height = 24
       Anchors = [akLeft, akTop, akRight]
       Max = 1000
@@ -96,33 +108,22 @@ object frmVideoPlayer: TfrmVideoPlayer
       ThumbLength = 12
     end
     object BtnPlay: TButton
-      Left = 576
-      Top = 8
+      Left = 701
+      Top = 7
       Width = 40
       Height = 26
       Anchors = [akTop, akRight]
-      Caption = #9664
+      Caption = '◀'
       TabOrder = 1
     end
     object BtnStop: TButton
-      Left = 620
-      Top = 8
+      Left = 745
+      Top = 7
       Width = 40
       Height = 26
       Anchors = [akTop, akRight]
-      Caption = #9632
+      Caption = '■'
       TabOrder = 2
-    end
-    object VolumeBar: TTrackBar
-      Left = 790
-      Top = 8
-      Width = 140
-      Height = 24
-      Anchors = [akTop, akRight]
-      Enabled = False
-      Max = 100
-      Position = 70
-      TabOrder = 3
     end
   end
   object ActionManager1: TActionManager
@@ -143,7 +144,7 @@ object frmVideoPlayer: TfrmVideoPlayer
               item
                 Action = actExit
               end>
-            Caption = '&'#25991#20214
+            Caption = '&文件'
           end
           item
             Items = <
@@ -218,7 +219,7 @@ object frmVideoPlayer: TfrmVideoPlayer
                     ImageIndex = 0
                     ImageName = 'blank'
                   end>
-                Caption = '&'#20493#36895
+                Caption = '&倍速'
               end
               item
                 Action = actSpeedUp
@@ -237,7 +238,7 @@ object frmVideoPlayer: TfrmVideoPlayer
                 Action = actFullScreen
                 ShortCut = 122
               end>
-            Caption = '&'#25773#25918
+            Caption = '&播放'
           end
           item
             Items = <
@@ -255,7 +256,7 @@ object frmVideoPlayer: TfrmVideoPlayer
                   item
                     Action = actRenderEVR
                   end>
-                Caption = '&'#28210#26579#22120
+                Caption = '&渲染器'
               end
               item
                 Caption = '-'
@@ -263,7 +264,7 @@ object frmVideoPlayer: TfrmVideoPlayer
               item
                 Action = actLavVideoCfg
               end>
-            Caption = '&'#35270#39057
+            Caption = '&视频'
           end
           item
             Items = <
@@ -288,7 +289,7 @@ object frmVideoPlayer: TfrmVideoPlayer
               item
                 Action = actLavAudioCfg
               end>
-            Caption = '&'#38899#39057
+            Caption = '&音频'
           end
           item
             Items = <
@@ -321,7 +322,7 @@ object frmVideoPlayer: TfrmVideoPlayer
                 Action = actSubShrink
                 ShortCut = 113
               end>
-            Caption = '&'#23383#24149
+            Caption = '&字幕'
           end>
         ActionBar = barMain
       end>
@@ -331,43 +332,43 @@ object frmVideoPlayer: TfrmVideoPlayer
     StyleName = 'Platform Default'
     object actPlayPause: TAction
       Tag = 101
-      Category = #25773#25918
-      Caption = '&'#25773#25918'/'#26242#20572'('#31354#26684#38190')'
+      Category = '播放'
+      Caption = '&播放/暂停(空格键)'
       OnExecute = FormMenuCommand
     end
     object actStop: TAction
       Tag = 102
-      Category = #25773#25918
-      Caption = '&'#20572#27490
+      Category = '播放'
+      Caption = '&停止'
       OnExecute = FormMenuCommand
     end
     object actSeekBack5: TAction
       Tag = 103
-      Category = #25773#25918
-      Caption = '&'#21518#36864' 5 '#31186
+      Category = '播放'
+      Caption = '&后退 5 秒'
       OnExecute = FormMenuCommand
     end
     object actSeekFwd5: TAction
       Tag = 104
-      Category = #25773#25918
-      Caption = '&'#24555#36827' 5 '#31186
+      Category = '播放'
+      Caption = '&快进 5 秒'
       OnExecute = FormMenuCommand
     end
     object actSeekBack30: TAction
       Tag = 105
-      Category = #25773#25918
-      Caption = '&'#21518#36864' 30 '#31186
+      Category = '播放'
+      Caption = '&后退 30 秒'
       OnExecute = FormMenuCommand
     end
     object actSeekFwd30: TAction
       Tag = 106
-      Category = #25773#25918
-      Caption = '&'#24555#36827' 30 '#31186
+      Category = '播放'
+      Caption = '&快进 30 秒'
       OnExecute = FormMenuCommand
     end
     object actRate025: TAction
       Tag = 107
-      Category = #20493#36895
+      Category = '倍速'
       Caption = '&0.25x'
       ImageIndex = 0
       ImageName = 'blank'
@@ -375,7 +376,7 @@ object frmVideoPlayer: TfrmVideoPlayer
     end
     object actRate050: TAction
       Tag = 108
-      Category = #20493#36895
+      Category = '倍速'
       Caption = '0.&50x'
       ImageIndex = 0
       ImageName = 'blank'
@@ -383,7 +384,7 @@ object frmVideoPlayer: TfrmVideoPlayer
     end
     object actRate075: TAction
       Tag = 109
-      Category = #20493#36895
+      Category = '倍速'
       Caption = '0.&75x'
       ImageIndex = 0
       ImageName = 'blank'
@@ -391,7 +392,7 @@ object frmVideoPlayer: TfrmVideoPlayer
     end
     object actRate100: TAction
       Tag = 110
-      Category = #20493#36895
+      Category = '倍速'
       Caption = '&1.00x'
       ImageIndex = 1
       ImageName = 'check'
@@ -399,7 +400,7 @@ object frmVideoPlayer: TfrmVideoPlayer
     end
     object actRate125: TAction
       Tag = 111
-      Category = #20493#36895
+      Category = '倍速'
       Caption = '1.&25x'
       ImageIndex = 0
       ImageName = 'blank'
@@ -407,7 +408,7 @@ object frmVideoPlayer: TfrmVideoPlayer
     end
     object actRate150: TAction
       Tag = 112
-      Category = #20493#36895
+      Category = '倍速'
       Caption = '1.50&x'
       ImageIndex = 0
       ImageName = 'blank'
@@ -415,7 +416,7 @@ object frmVideoPlayer: TfrmVideoPlayer
     end
     object actRate200: TAction
       Tag = 113
-      Category = #20493#36895
+      Category = '倍速'
       Caption = '2.00x'
       ImageIndex = 0
       ImageName = 'blank'
@@ -423,7 +424,7 @@ object frmVideoPlayer: TfrmVideoPlayer
     end
     object actRate300: TAction
       Tag = 114
-      Category = #20493#36895
+      Category = '倍速'
       Caption = '&3.00x'
       ImageIndex = 0
       ImageName = 'blank'
@@ -431,7 +432,7 @@ object frmVideoPlayer: TfrmVideoPlayer
     end
     object actRate400: TAction
       Tag = 115
-      Category = #20493#36895
+      Category = '倍速'
       Caption = '&4.00x'
       ImageIndex = 0
       ImageName = 'blank'
@@ -439,137 +440,137 @@ object frmVideoPlayer: TfrmVideoPlayer
     end
     object actSpeedUp: TAction
       Tag = 116
-      Category = #25773#25918
-      Caption = '&'#21152#36895#65288'+'#65289
+      Category = '播放'
+      Caption = '&加速（+）'
       OnExecute = FormMenuCommand
     end
     object actSpeedDown: TAction
       Tag = 117
-      Category = #25773#25918
-      Caption = '&'#20943#36895#65288'-'#65289
+      Category = '播放'
+      Caption = '&减速（-）'
       OnExecute = FormMenuCommand
     end
     object actSpeedReset: TAction
       Tag = 118
-      Category = #25773#25918
-      Caption = '&'#37325#32622#36895#24230
+      Category = '播放'
+      Caption = '&重置速度'
       ShortCut = 16466
       OnExecute = FormMenuCommand
     end
     object actFullScreen: TAction
       Tag = 119
-      Category = #25773#25918
-      Caption = '&'#20840#23631#65288'F11 / '#21452#20987#65289
+      Category = '播放'
+      Caption = '&全屏（F11 / 双击）'
       ShortCut = 122
       OnExecute = FormMenuCommand
     end
     object actVideoTrack: TAction
       Tag = 120
-      Category = #35270#39057
-      Caption = '&'#35270#39057#36712
+      Category = '视频'
+      Caption = '&视频轨'
       OnExecute = FormMenuCommand
     end
     object actRenderVMR9: TAction
       Tag = 121
-      Category = #28210#26579#22120
-      Caption = 'VMR9 '#31383#21475#27169#24335#65288#20860#23481#24615#22909#65289'(&V)'
+      Category = '渲染器'
+      Caption = 'VMR9 窗口模式（兼容性好）(&V)'
       OnExecute = FormMenuCommand
     end
     object actRenderEVR: TAction
       Tag = 122
-      Category = #28210#26579#22120
-      Caption = 'EVR'#65288#25903#25345#35299#30721#22120#21407#29983#36755#20986#65289'(&E)'
+      Category = '渲染器'
+      Caption = 'EVR（支持解码器原生输出）(&E)'
       OnExecute = FormMenuCommand
     end
     object actLavVideoCfg: TAction
       Tag = 123
-      Category = #35270#39057
-      Caption = 'LAV '#35270#39057#35299#30721#22120#37197#32622#8230'(&L)'
+      Category = '视频'
+      Caption = 'LAV 视频解码器配置…(&L)'
       OnExecute = FormMenuCommand
     end
     object actAudioTrack: TAction
       Tag = 124
-      Category = #38899#39057
-      Caption = '&'#38899#39057#36712
+      Category = '音频'
+      Caption = '&音频轨'
       OnExecute = FormMenuCommand
     end
     object actVolumeUp: TAction
       Tag = 125
-      Category = #38899#39057
-      Caption = '&'#38899#37327' +'#65288#19978#65289
+      Category = '音频'
+      Caption = '&音量 +（上）'
       OnExecute = FormMenuCommand
     end
     object actVolumeDown: TAction
       Tag = 126
-      Category = #38899#39057
-      Caption = '&'#38899#37327' -'#65288#19979#65289
+      Category = '音频'
+      Caption = '&音量 -（下）'
       OnExecute = FormMenuCommand
     end
     object actMute: TAction
       Tag = 127
-      Category = #38899#39057
-      Caption = '&'#38745#38899
+      Category = '音频'
+      Caption = '&静音'
       OnExecute = FormMenuCommand
     end
     object actLavAudioCfg: TAction
       Tag = 128
-      Category = #38899#39057
-      Caption = 'LAV '#38899#39057#35299#30721#22120#37197#32622#8230'(&L)'
+      Category = '音频'
+      Caption = 'LAV 音频解码器配置…(&L)'
       OnExecute = FormMenuCommand
     end
     object actOpenVideo: TAction
       Tag = 129
-      Category = #25991#20214
-      Caption = '&'#25171#24320#35270#39057#25991#20214'...'
+      Category = '文件'
+      Caption = '&打开视频文件...'
       OnExecute = FormMenuCommand
     end
     object actOpenSubtitle: TAction
       Tag = 130
-      Category = #25991#20214
-      Caption = '&'#25171#24320#23383#24149#25991#20214'...'
+      Category = '文件'
+      Caption = '&打开字幕文件...'
       OnExecute = FormMenuCommand
     end
     object actExit: TAction
       Tag = 131
-      Category = #25991#20214
-      Caption = '&'#20851#38381
+      Category = '文件'
+      Caption = '&关闭'
       OnExecute = FormMenuCommand
     end
     object actSubtitleTrack: TAction
       Tag = 132
-      Category = #23383#24149
-      Caption = '&'#23383#24149#36712#65288#20869#23884#65289
+      Category = '字幕'
+      Caption = '&字幕轨（内嵌）'
       OnExecute = FormMenuCommand
     end
     object actSubCloseExt: TAction
       Tag = 133
-      Category = #23383#24149
-      Caption = '&'#20851#38381#22806#25346#23383#24149
+      Category = '字幕'
+      Caption = '&关闭外挂字幕'
       OnExecute = FormMenuCommand
     end
     object actSubDelayPlus: TAction
       Tag = 134
-      Category = #23383#24149
-      Caption = '&'#23383#24149#24310#36831' +100ms'
+      Category = '字幕'
+      Caption = '&字幕延迟 +100ms'
       OnExecute = FormMenuCommand
     end
     object actSubDelayMinus: TAction
       Tag = 135
-      Category = #23383#24149
-      Caption = '&'#23383#24149#24310#36831' -100ms'
+      Category = '字幕'
+      Caption = '&字幕延迟 -100ms'
       OnExecute = FormMenuCommand
     end
     object actSubGrow: TAction
       Tag = 136
-      Category = #23383#24149
-      Caption = '&'#23383#24149#22686#22823#65288'F3'#65289
+      Category = '字幕'
+      Caption = '&字幕增大（F3）'
       ShortCut = 114
       OnExecute = FormMenuCommand
     end
     object actSubShrink: TAction
       Tag = 137
-      Category = #23383#24149
-      Caption = '&'#23383#24149#20943#23567#65288'F2'#65289
+      Category = '字幕'
+      Caption = '&字幕减小（F2）'
       ShortCut = 113
       OnExecute = FormMenuCommand
     end

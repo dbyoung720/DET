@@ -1,14 +1,14 @@
-object frmPicView: TfrmPicView
+﻿object frmPicView: TfrmPicView
   Left = 0
   Top = 0
-  Caption = #30475#22270#36719#20214' PicView 2.0'
+  Caption = '看图软件 PicView 2.0'
   ClientHeight = 800
   ClientWidth = 1280
   Color = 1579032
   Font.Charset = GB2312_CHARSET
   Font.Color = clWhite
   Font.Height = -12
-  Font.Name = #23435#20307
+  Font.Name = '宋体'
   Font.Style = []
   KeyPreview = True
   Position = poScreenCenter
@@ -32,7 +32,7 @@ object frmPicView: TfrmPicView
     Font.Charset = GB2312_CHARSET
     Font.Color = clWindowText
     Font.Height = -16
-    Font.Name = #23435#20307
+    Font.Name = '宋体'
     Font.Style = []
     ParentBiDiMode = False
     Spacing = 0
@@ -323,7 +323,7 @@ object frmPicView: TfrmPicView
       Height = 24
       Action = actGoUp
       Align = alRight
-      Caption = #19978#32423
+      Caption = '上级'
       TabOrder = 1
     end
     object cbPath: TComboBox
@@ -335,7 +335,7 @@ object frmPicView: TfrmPicView
       Font.Charset = GB2312_CHARSET
       Font.Color = clWhite
       Font.Height = -16
-      Font.Name = #23435#20307
+      Font.Name = '宋体'
       Font.Style = []
       ParentFont = False
       TabOrder = 2
@@ -381,11 +381,11 @@ object frmPicView: TfrmPicView
         Align = alTop
         Alignment = taLeftJustify
         BevelOuter = bvNone
-        Caption = ' '#24403#21069#22270#20687#26694
+        Caption = ' 当前图像框'
         Font.Charset = GB2312_CHARSET
         Font.Color = clWhite
         Font.Height = -12
-        Font.Name = #23435#20307
+        Font.Name = '宋体'
         Font.Style = [fsBold]
         ParentFont = False
         TabOrder = 0
@@ -398,18 +398,10 @@ object frmPicView: TfrmPicView
         Align = alClient
         DisplayOptions = [doColumnTitles, doAutoColResize]
         Strings.Strings = (
-          #25991#20214#21517'='
-          #26684#24335'='
-          #23610#23544'='
-          #22823#23567'='
-          #20462#25913#26102#38388'='
-          #26059#36716'='
-          #24103#25968'='
-          #25991#20214#22841'=')
+          '文件名=格式=尺寸=大小=修改时间=旋转=帧数=文件夹=')
         TabOrder = 1
         TitleCaptions.Strings = (
-          #39033#30446
-          #20540)
+          '项目值')
         Visible = False
         ColWidths = (
           119
@@ -447,32 +439,32 @@ object frmPicView: TfrmPicView
             Top = 8
             Width = 36
             Height = 12
-            Caption = #32553#30053#22270
+            Caption = '缩略图'
           end
           object LabelSort: TLabel
             Left = 150
             Top = 8
             Width = 30
             Height = 12
-            Caption = #25490#24207':'
+            Caption = '排序:'
           end
           object LabelCount: TLabel
             Left = 300
             Top = 8
             Width = 66
             Height = 12
-            Caption = #20849' 0 '#24352#22270#20687
+            Caption = '共 0 张图像'
           end
           object LabelBrowseHint: TLabel
             Left = 460
             Top = 8
             Width = 246
             Height = 12
-            Caption = #21452#20987#36827#20837#23376#30446#24405', '#39'..'#36820#22238#19978#32423', '#21452#20987#22270#20687#26597#30475
+            Caption = '双击进入子目录, ''..返回上级, 双击图像查看'
             Font.Charset = GB2312_CHARSET
             Font.Color = clWhite
             Font.Height = -12
-            Font.Name = #23435#20307
+            Font.Name = '宋体'
             Font.Style = []
             ParentFont = False
           end
@@ -501,13 +493,10 @@ object frmPicView: TfrmPicView
             Style = csDropDownList
             ItemIndex = 0
             TabOrder = 1
-            Text = #25991#20214#21517
+            Text = '文件名'
             OnChange = cbSortChange
             Items.Strings = (
-              #25991#20214#21517
-              #22823#23567
-              #20462#25913#26102#38388
-              #31867#22411)
+              '文件名大小修改时间类型')
           end
         end
         object lvBrowse: TVirtualStringTree
@@ -618,14 +607,14 @@ object frmPicView: TfrmPicView
               Top = 5
               Width = 84
               Height = 12
-              Caption = #21516#25991#20214#22841#32553#30053#22270
+              Caption = '同文件夹缩略图'
             end
             object LabelFilmCount: TLabel
               Left = 150
               Top = 5
               Width = 90
               Height = 12
-              Caption = #21516#25991#20214#22841#20849' 0 '#24352
+              Caption = '同文件夹共 0 张'
             end
           end
           object lvThumbs: TVirtualStringTree
@@ -663,7 +652,7 @@ object frmPicView: TfrmPicView
           Font.Charset = GB2312_CHARSET
           Font.Color = clWhite
           Font.Height = -16
-          Font.Name = #23435#20307
+          Font.Name = '宋体'
           Font.Style = []
           ParentBackground = False
           ParentFont = False
@@ -829,27 +818,27 @@ object frmPicView: TfrmPicView
               item
                 Tag = 3
                 Action = actOpenFolder
-                Caption = #25171#24320#25991#20214#22841'(&O)...'
+                Caption = '打开文件夹(&O)...'
                 ImageName = 'doc'
                 ShortCut = 16463
               end
               item
                 Tag = 1
                 Action = actComputer
-                Caption = #35745#31639#26426'(&P)'
+                Caption = '计算机(&P)'
                 ImageName = 'doc'
               end
               item
                 Tag = 3
                 Action = actOpenFile
-                Caption = #25171#24320#22270#29255'(&Q)...'
+                Caption = '打开图片(&Q)...'
                 ImageName = 'doc'
                 ShortCut = 24655
               end
               item
                 Tag = 3
                 Action = actNewBrowseTab
-                Caption = #26032#24314#27983#35272#39029#31614'(&R)'
+                Caption = '新建浏览页签(&R)'
                 ImageName = 'doc'
                 ShortCut = 16468
               end
@@ -859,27 +848,27 @@ object frmPicView: TfrmPicView
               item
                 Tag = 2
                 Action = actSaveAs
-                Caption = #21478#23384#20026'(&S)...'
+                Caption = '另存为(&S)...'
                 ImageName = 'doc'
                 ShortCut = 16467
               end
               item
                 Tag = 2
                 Action = actCopyImage
-                Caption = #22797#21046#22270#20687'(&T)'
+                Caption = '复制图像(&T)'
                 ImageName = 'doc'
                 ShortCut = 24643
               end
               item
                 Tag = 3
                 Action = actCopyPath
-                Caption = #22797#21046#25991#20214#36335#24452'(&U)'
+                Caption = '复制文件路径(&U)'
                 ImageName = 'doc'
               end
               item
                 Tag = 3
                 Action = actExplore
-                Caption = #22312#36164#28304#31649#29702#22120#20013#26174#31034'(&V)'
+                Caption = '在资源管理器中显示(&V)'
                 ImageName = 'nav'
               end
               item
@@ -888,14 +877,14 @@ object frmPicView: TfrmPicView
               item
                 Tag = 3
                 Action = actDelete
-                Caption = #21024#38500#21040#22238#25910#31449'(&W)'
+                Caption = '删除到回收站(&W)'
                 ImageName = 'stop'
                 ShortCut = 16430
               end
               item
                 Tag = 2
                 Action = actBackToBrowse
-                Caption = #36820#22238#27983#35272#27169#24335'(&X)'
+                Caption = '返回浏览模式(&X)'
                 ImageName = 'nav'
               end
               item
@@ -904,31 +893,31 @@ object frmPicView: TfrmPicView
               item
                 Tag = 3
                 Action = actExit
-                Caption = #36864#20986'(&Z)'
+                Caption = '退出(&Z)'
                 ImageName = 'stop'
               end>
             Tag = 3
-            Caption = #25991#20214'(&F)'
+            Caption = '文件(&F)'
           end
           item
             Items = <
               item
                 Tag = 3
                 Action = actRefresh
-                Caption = #21047#26032'(&K)'
+                Caption = '刷新(&K)'
                 ImageName = 'zoom'
                 ShortCut = 116
               end
               item
                 Tag = 1
                 Action = actGoUp
-                Caption = #19978#32423#25991#20214#22841'(&L)'
+                Caption = '上级文件夹(&L)'
                 ImageName = 'nav'
               end
               item
                 Tag = 1
                 Action = actViewSelected
-                Caption = #22312#26032#39029#31614#26597#30475'(&M)'
+                Caption = '在新页签查看(&M)'
                 ImageName = 'nav'
               end
               item
@@ -967,36 +956,36 @@ object frmPicView: TfrmPicView
                     ImageName = 'zoom'
                   end>
                 Tag = 1
-                Caption = #32553#30053#22270#22823#23567'(&Z)'
+                Caption = '缩略图大小(&Z)'
               end
               item
                 Items = <
                   item
                     Tag = 1
                     Action = actSortName
-                    Caption = #25353#21517#31216'(&W)'
+                    Caption = '按名称(&W)'
                     ImageName = 'sort'
                   end
                   item
                     Tag = 1
                     Action = actSortSize
-                    Caption = #25353#22823#23567'(&X)'
+                    Caption = '按大小(&X)'
                     ImageName = 'sort'
                   end
                   item
                     Tag = 1
                     Action = actSortDate
-                    Caption = #25353#20462#25913#26102#38388'(&Y)'
+                    Caption = '按修改时间(&Y)'
                     ImageName = 'sort'
                   end
                   item
                     Tag = 1
                     Action = actSortType
-                    Caption = #25353#25991#20214#31867#22411'(&Z)'
+                    Caption = '按文件类型(&Z)'
                     ImageName = 'sort'
                   end>
                 Tag = 1
-                Caption = #25490#24207#26041#24335'(&Y)'
+                Caption = '排序方式(&Y)'
               end
               item
                 Caption = '-'
@@ -1004,28 +993,28 @@ object frmPicView: TfrmPicView
               item
                 Tag = 2
                 Action = actFit
-                Caption = #36866#24212#31383#21475'(&N)'
+                Caption = '适应窗口(&N)'
                 ImageName = 'zoom'
                 ShortCut = 16432
               end
               item
                 Tag = 2
                 Action = actActual
-                Caption = #23454#38469#22823#23567' 1:1(&1)'
+                Caption = '实际大小 1:1(&1)'
                 ImageName = 'zoom'
                 ShortCut = 16433
               end
               item
                 Tag = 2
                 Action = actZoomIn
-                Caption = #25918#22823'(&O)'
+                Caption = '放大(&O)'
                 ImageName = 'zoom'
                 ShortCut = 16571
               end
               item
                 Tag = 2
                 Action = actZoomOut
-                Caption = #32553#23567'(&P)'
+                Caption = '缩小(&P)'
                 ImageName = 'zoom'
                 ShortCut = 16573
               end
@@ -1035,14 +1024,14 @@ object frmPicView: TfrmPicView
               item
                 Tag = 2
                 Action = actRotateCW
-                Caption = #39034#26102#38024#26059#36716'(&Q)'
+                Caption = '顺时针旋转(&Q)'
                 ImageName = 'flip'
                 ShortCut = 16466
               end
               item
                 Tag = 2
                 Action = actRotateCCW
-                Caption = #36870#26102#38024#26059#36716'(&R)'
+                Caption = '逆时针旋转(&R)'
                 ImageName = 'flip'
                 ShortCut = 16460
               end
@@ -1052,25 +1041,25 @@ object frmPicView: TfrmPicView
               item
                 Tag = 2
                 Action = actPrev
-                Caption = #19978#19968#24352'(&S)'
+                Caption = '上一张(&S)'
                 ImageName = 'nav'
               end
               item
                 Tag = 2
                 Action = actNext
-                Caption = #19979#19968#24352'(&T)'
+                Caption = '下一张(&T)'
                 ImageName = 'nav'
               end
               item
                 Tag = 2
                 Action = actFirst
-                Caption = #31532#19968#24352'(&U)'
+                Caption = '第一张(&U)'
                 ImageName = 'nav'
               end
               item
                 Tag = 2
                 Action = actLast
-                Caption = #26368#21518#19968#24352'(&V)'
+                Caption = '最后一张(&V)'
                 ImageName = 'nav'
               end
               item
@@ -1079,7 +1068,7 @@ object frmPicView: TfrmPicView
               item
                 Tag = 2
                 Action = actSlideShow
-                Caption = #24187#28783#29255#25773#25918'(&W)'
+                Caption = '幻灯片播放(&W)'
                 ImageName = 'play'
                 ShortCut = 117
               end
@@ -1087,78 +1076,78 @@ object frmPicView: TfrmPicView
                 Visible = False
                 Tag = 2
                 Action = actFullScreen
-                Caption = #20840#23631#27983#35272'(&X)'
+                Caption = '全屏浏览(&X)'
                 ImageName = 'play'
                 ShortCut = 122
               end>
             Tag = 3
-            Caption = #26597#30475'(&V)'
+            Caption = '查看(&V)'
           end
           item
             Items = <
               item
                 Tag = 2
                 Action = actShowThumbs
-                Caption = #32553#30053#22270#26465'(&X)'
+                Caption = '缩略图条(&X)'
                 ImageName = 'panel'
               end
               item
                 Tag = 2
                 Action = actShowInfo
-                Caption = #22270#20687#20449#24687#38754#26495'(&Y)'
+                Caption = '图像信息面板(&Y)'
                 ImageName = 'panel'
               end
               item
                 Tag = 3
                 Action = actShowStatus
-                Caption = #29366#24577#26639'(&Z)'
+                Caption = '状态栏(&Z)'
                 ImageName = 'panel'
               end>
             Tag = 3
-            Caption = #38754#26495'(&P)'
+            Caption = '面板(&P)'
           end
           item
             Items = <
               item
                 Tag = 3
                 Action = actNewBrowseTab
-                Caption = #26032#24314#27983#35272#39029#31614'(&W)'
+                Caption = '新建浏览页签(&W)'
                 ImageName = 'doc'
                 ShortCut = 16468
               end
               item
                 Tag = 3
                 Action = actCloseTab
-                Caption = #20851#38381#24403#21069#39029#31614'(&X)'
+                Caption = '关闭当前页签(&X)'
                 ImageName = 'stop'
                 ShortCut = 16471
               end
               item
                 Tag = 3
                 Action = actCloseOthers
-                Caption = #20851#38381#20854#20182#39029#31614'(&Y)'
+                Caption = '关闭其他页签(&Y)'
                 ImageName = 'stop'
               end
               item
                 Tag = 3
                 Action = actCloseAll
-                Caption = #20851#38381#25152#26377#39029#31614'(&Z)'
+                Caption = '关闭所有页签(&Z)'
                 ImageName = 'stop'
               end>
             Tag = 3
-            Caption = #39029#31614'(&T)'
+            Caption = '页签(&T)'
           end
           item
             Items = <
               item
                 Tag = 3
                 Action = actAbout
-                Caption = #20851#20110'(&Z)...'
+                Caption = '关于(&Z)...'
                 ImageName = 'panel'
                 ShortCut = 112
               end>
             Tag = 3
-            Caption = #24110#21161'(&H)'
+            Caption = '帮助(&H)'
           end>
         Tag = 3
         ActionBar = MenuMain
@@ -1169,292 +1158,292 @@ object frmPicView: TfrmPicView
     Top = 184
     StyleName = 'Standard'
     object actOpenFolder: TAction
-      Category = #25991#20214
-      Caption = #25171#24320#25991#20214#22841'...'
-      Hint = #25171#24320#25991#20214#22841' (Ctrl+O)'
+      Category = '文件'
+      Caption = '打开文件夹...'
+      Hint = '打开文件夹 (Ctrl+O)'
       ImageName = 'doc'
       ShortCut = 16463
       OnExecute = actOpenFolderExecute
     end
     object actOpenFile: TAction
-      Category = #25991#20214
-      Caption = #25171#24320#22270#29255'...'
-      Hint = #25171#24320#22270#29255#24182#26032#24314#26597#30475#39029#31614
+      Category = '文件'
+      Caption = '打开图片...'
+      Hint = '打开图片并新建查看页签'
       ImageName = 'doc'
       ShortCut = 24655
       OnExecute = actOpenFileExecute
     end
     object actNewBrowseTab: TAction
-      Category = #39029#31614
-      Caption = #26032#24314#27983#35272#39029#31614
-      Hint = #26032#24314#27983#35272#39029#31614' (Ctrl+T)'
+      Category = '页签'
+      Caption = '新建浏览页签'
+      Hint = '新建浏览页签 (Ctrl+T)'
       ImageName = 'doc'
       ShortCut = 16468
       OnExecute = actNewBrowseTabExecute
     end
     object actCloseTab: TAction
-      Category = #39029#31614
-      Caption = #20851#38381#24403#21069#39029#31614
-      Hint = #20851#38381#24403#21069#39029#31614' (Ctrl+W)'
+      Category = '页签'
+      Caption = '关闭当前页签'
+      Hint = '关闭当前页签 (Ctrl+W)'
       ImageName = 'stop'
       ShortCut = 16471
       OnExecute = actCloseTabExecute
     end
     object actCloseOthers: TAction
-      Category = #39029#31614
-      Caption = #20851#38381#20854#20182#39029#31614
+      Category = '页签'
+      Caption = '关闭其他页签'
       ImageName = 'stop'
       OnExecute = actCloseOthersExecute
     end
     object actCloseAll: TAction
-      Category = #39029#31614
-      Caption = #20851#38381#25152#26377#39029#31614
+      Category = '页签'
+      Caption = '关闭所有页签'
       ImageName = 'stop'
       OnExecute = actCloseAllExecute
     end
     object actExit: TAction
-      Category = #25991#20214
-      Caption = #36864#20986
-      Hint = #36864#20986#31243#24207
+      Category = '文件'
+      Caption = '退出'
+      Hint = '退出程序'
       ImageName = 'stop'
       OnExecute = actExitExecute
     end
     object actRefresh: TAction
-      Category = #27983#35272
-      Caption = #21047#26032
-      Hint = #21047#26032#24403#21069#25991#20214#22841' (F5)'
+      Category = '浏览'
+      Caption = '刷新'
+      Hint = '刷新当前文件夹 (F5)'
       ImageName = 'zoom'
       ShortCut = 116
       OnExecute = actRefreshExecute
     end
     object actViewSelected: TAction
-      Category = #27983#35272
-      Caption = #22312#26032#39029#31614#26597#30475
-      Hint = #21452#20987#32553#30053#22270#25110#25353' Enter'#65292#22312#26032#39029#31614#20013#26597#30475
+      Category = '浏览'
+      Caption = '在新页签查看'
+      Hint = '双击缩略图或按 Enter，在新页签中查看'
       ImageName = 'nav'
       OnExecute = actViewSelectedExecute
     end
     object actBackToBrowse: TAction
-      Category = #26597#30475
-      Caption = #36820#22238#27983#35272#27169#24335
-      Hint = #20999#22238#32553#30053#22270#27983#35272#39029#31614
+      Category = '查看'
+      Caption = '返回浏览模式'
+      Hint = '切回缩略图浏览页签'
       ImageName = 'nav'
       OnExecute = actBackToBrowseExecute
     end
     object actGo: TAction
-      Category = #27983#35272
-      Caption = #36716#21040
-      Hint = #36716#21040#22320#22336#26639#20013#30340#25991#20214#22841
+      Category = '浏览'
+      Caption = '转到'
+      Hint = '转到地址栏中的文件夹'
       ImageName = 'nav'
       OnExecute = actGoExecute
     end
     object actGoUp: TAction
-      Category = #27983#35272
-      Caption = #19978#32423#25991#20214#22841
-      Hint = #25171#24320#19978#32423#25991#20214#22841' (Backspace)'
+      Category = '浏览'
+      Caption = '上级文件夹'
+      Hint = '打开上级文件夹 (Backspace)'
       ImageName = 'nav'
       OnExecute = actGoUpExecute
     end
     object actComputer: TAction
-      Category = #27983#35272
-      Caption = #35745#31639#26426
-      Hint = #36339#21040#26412#26426#30913#30424' ('#26681#30446#24405')'
+      Category = '浏览'
+      Caption = '计算机'
+      Hint = '跳到本机磁盘 (根目录)'
       ImageName = 'doc'
       OnExecute = actComputerExecute
     end
     object actPrev: TAction
-      Category = #26597#30475
-      Caption = #19978#19968#24352
-      Hint = #19978#19968#24352' ('#24038#26041#21521#38190' / '#28378#36718#19978')'
+      Category = '查看'
+      Caption = '上一张'
+      Hint = '上一张 (左方向键 / 滚轮上)'
       ImageName = 'nav'
       OnExecute = actPrevExecute
     end
     object actNext: TAction
-      Category = #26597#30475
-      Caption = #19979#19968#24352
-      Hint = #19979#19968#24352' ('#21491#26041#21521#38190' / '#28378#36718#19979')'
+      Category = '查看'
+      Caption = '下一张'
+      Hint = '下一张 (右方向键 / 滚轮下)'
       ImageName = 'nav'
       OnExecute = actNextExecute
     end
     object actFirst: TAction
-      Category = #26597#30475
-      Caption = #31532#19968#24352
-      Hint = #31532#19968#24352' (Ctrl+Home)'
+      Category = '查看'
+      Caption = '第一张'
+      Hint = '第一张 (Ctrl+Home)'
       ImageName = 'nav'
       OnExecute = actFirstExecute
     end
     object actLast: TAction
-      Category = #26597#30475
-      Caption = #26368#21518#19968#24352
-      Hint = #26368#21518#19968#24352' (Ctrl+End)'
+      Category = '查看'
+      Caption = '最后一张'
+      Hint = '最后一张 (Ctrl+End)'
       ImageName = 'nav'
       OnExecute = actLastExecute
     end
     object actFit: TAction
-      Category = #26174#31034
-      Caption = #36866#24212#31383#21475
-      Hint = #36866#24212#31383#21475' (Ctrl+0)'
+      Category = '显示'
+      Caption = '适应窗口'
+      Hint = '适应窗口 (Ctrl+0)'
       ImageName = 'zoom'
       ShortCut = 16432
       OnExecute = actFitExecute
     end
     object actActual: TAction
-      Category = #26174#31034
-      Caption = #23454#38469#22823#23567' 1:1'
-      Hint = #23454#38469#22823#23567' 1:1 (Ctrl+1)'
+      Category = '显示'
+      Caption = '实际大小 1:1'
+      Hint = '实际大小 1:1 (Ctrl+1)'
       ImageName = 'zoom'
       ShortCut = 16433
       OnExecute = actActualExecute
     end
     object actZoomIn: TAction
-      Category = #26174#31034
-      Caption = #25918#22823
-      Hint = #25918#22823' (Ctrl++ / +)'
+      Category = '显示'
+      Caption = '放大'
+      Hint = '放大 (Ctrl++ / +)'
       ImageName = 'zoom'
       ShortCut = 16571
       OnExecute = actZoomInExecute
     end
     object actZoomOut: TAction
-      Category = #26174#31034
-      Caption = #32553#23567
-      Hint = #32553#23567' (Ctrl+- / -)'
+      Category = '显示'
+      Caption = '缩小'
+      Hint = '缩小 (Ctrl+- / -)'
       ImageName = 'zoom'
       ShortCut = 16573
       OnExecute = actZoomOutExecute
     end
     object actRotateCW: TAction
-      Category = #26174#31034
-      Caption = #39034#26102#38024#26059#36716
-      Hint = #39034#26102#38024#26059#36716' 90 '#24230' (Ctrl+R)'
+      Category = '显示'
+      Caption = '顺时针旋转'
+      Hint = '顺时针旋转 90 度 (Ctrl+R)'
       ImageName = 'flip'
       ShortCut = 16466
       OnExecute = actRotateCWExecute
     end
     object actRotateCCW: TAction
-      Category = #26174#31034
-      Caption = #36870#26102#38024#26059#36716
-      Hint = #36870#26102#38024#26059#36716' 90 '#24230' (Ctrl+L)'
+      Category = '显示'
+      Caption = '逆时针旋转'
+      Hint = '逆时针旋转 90 度 (Ctrl+L)'
       ImageName = 'flip'
       ShortCut = 16460
       OnExecute = actRotateCCWExecute
     end
     object actSlideShow: TAction
-      Category = #26174#31034
+      Category = '显示'
       AutoCheck = True
-      Caption = #24187#28783#29255#25773#25918
-      Hint = #24187#28783#29255#25773#25918' (F6)'
+      Caption = '幻灯片播放'
+      Hint = '幻灯片播放 (F6)'
       ImageName = 'play'
       ShortCut = 117
       OnExecute = actSlideShowExecute
     end
     object actFullScreen: TAction
-      Category = #26174#31034
+      Category = '显示'
       AutoCheck = True
-      Caption = #20840#23631#27983#35272
-      Hint = #20840#23631#27983#35272' (F11)'
+      Caption = '全屏浏览'
+      Hint = '全屏浏览 (F11)'
       ImageName = 'play'
       ShortCut = 122
       OnExecute = actFullScreenExecute
     end
     object actDelete: TAction
-      Category = #25991#20214
-      Caption = #21024#38500#21040#22238#25910#31449
-      Hint = #21024#38500#21040#22238#25910#31449' (Ctrl+Delete)'
+      Category = '文件'
+      Caption = '删除到回收站'
+      Hint = '删除到回收站 (Ctrl+Delete)'
       ImageName = 'stop'
       ShortCut = 16430
       OnExecute = actDeleteExecute
     end
     object actSaveAs: TAction
-      Category = #25991#20214
-      Caption = #21478#23384#20026'...'
-      Hint = #21478#23384#20026' PNG / JPEG / BMP (Ctrl+S)'
+      Category = '文件'
+      Caption = '另存为...'
+      Hint = '另存为 PNG / JPEG / BMP (Ctrl+S)'
       ImageName = 'doc'
       ShortCut = 16467
       OnExecute = actSaveAsExecute
     end
     object actCopyImage: TAction
-      Category = #25991#20214
-      Caption = #22797#21046#22270#20687
-      Hint = #22797#21046#22270#20687#21040#21098#36148#26495' (Ctrl+Shift+C)'
+      Category = '文件'
+      Caption = '复制图像'
+      Hint = '复制图像到剪贴板 (Ctrl+Shift+C)'
       ImageName = 'doc'
       ShortCut = 24643
       OnExecute = actCopyImageExecute
     end
     object actCopyPath: TAction
-      Category = #25991#20214
-      Caption = #22797#21046#25991#20214#36335#24452
-      Hint = #22797#21046#25991#20214#36335#24452
+      Category = '文件'
+      Caption = '复制文件路径'
+      Hint = '复制文件路径'
       ImageName = 'doc'
       OnExecute = actCopyPathExecute
     end
     object actExplore: TAction
-      Category = #25991#20214
-      Caption = #22312#36164#28304#31649#29702#22120#20013#26174#31034
-      Hint = #22312#36164#28304#31649#29702#22120#20013#26174#31034
+      Category = '文件'
+      Caption = '在资源管理器中显示'
+      Hint = '在资源管理器中显示'
       ImageName = 'nav'
       OnExecute = actExploreExecute
     end
     object actShowThumbs: TAction
-      Category = #38754#26495
+      Category = '面板'
       AutoCheck = True
-      Caption = #32553#30053#22270#26465
-      Hint = #26174#31034' / '#38544#34255#24213#37096#32553#30053#22270#26465#65288#26597#30475#27169#24335#65289
+      Caption = '缩略图条'
+      Hint = '显示 / 隐藏底部缩略图条（查看模式）'
       ImageName = 'panel'
       OnExecute = actPanelsExecute
     end
     object actShowInfo: TAction
-      Category = #38754#26495
+      Category = '面板'
       AutoCheck = True
-      Caption = #22270#20687#20449#24687#38754#26495
-      Hint = #26174#31034' / '#38544#34255#22270#20687#20449#24687#38754#26495#65288#26597#30475#27169#24335#65289
+      Caption = '图像信息面板'
+      Hint = '显示 / 隐藏图像信息面板（查看模式）'
       ImageName = 'panel'
       OnExecute = actPanelsExecute
     end
     object actShowStatus: TAction
-      Category = #38754#26495
+      Category = '面板'
       AutoCheck = True
-      Caption = #29366#24577#26639
+      Caption = '状态栏'
       Checked = True
-      Hint = #26174#31034' / '#38544#34255#29366#24577#26639
+      Hint = '显示 / 隐藏状态栏'
       ImageName = 'panel'
       OnExecute = actPanelsExecute
     end
     object actSortName: TAction
-      Category = #25490#24207
+      Category = '排序'
       AutoCheck = True
-      Caption = #25353#21517#31216
+      Caption = '按名称'
       Checked = True
       GroupIndex = 1
       ImageName = 'sort'
       OnExecute = actSortExecute
     end
     object actSortSize: TAction
-      Category = #25490#24207
+      Category = '排序'
       AutoCheck = True
-      Caption = #25353#22823#23567
+      Caption = '按大小'
       GroupIndex = 1
       ImageName = 'sort'
       OnExecute = actSortExecute
     end
     object actSortDate: TAction
-      Category = #25490#24207
+      Category = '排序'
       AutoCheck = True
-      Caption = #25353#20462#25913#26102#38388
+      Caption = '按修改时间'
       GroupIndex = 1
       ImageName = 'sort'
       OnExecute = actSortExecute
     end
     object actSortType: TAction
-      Category = #25490#24207
+      Category = '排序'
       AutoCheck = True
-      Caption = #25353#25991#20214#31867#22411
+      Caption = '按文件类型'
       GroupIndex = 1
       ImageName = 'sort'
       OnExecute = actSortExecute
     end
     object actSize64: TAction
       Tag = 64
-      Category = #32553#30053#22270
+      Category = '缩略图'
       AutoCheck = True
       Caption = '64 x 64'
       GroupIndex = 2
@@ -1463,7 +1452,7 @@ object frmPicView: TfrmPicView
     end
     object actSize96: TAction
       Tag = 96
-      Category = #32553#30053#22270
+      Category = '缩略图'
       AutoCheck = True
       Caption = '96 x 96'
       GroupIndex = 2
@@ -1472,7 +1461,7 @@ object frmPicView: TfrmPicView
     end
     object actSize128: TAction
       Tag = 128
-      Category = #32553#30053#22270
+      Category = '缩略图'
       AutoCheck = True
       Caption = '128 x 128'
       Checked = True
@@ -1482,7 +1471,7 @@ object frmPicView: TfrmPicView
     end
     object actSize160: TAction
       Tag = 160
-      Category = #32553#30053#22270
+      Category = '缩略图'
       AutoCheck = True
       Caption = '160 x 160'
       GroupIndex = 2
@@ -1491,7 +1480,7 @@ object frmPicView: TfrmPicView
     end
     object actSize192: TAction
       Tag = 192
-      Category = #32553#30053#22270
+      Category = '缩略图'
       AutoCheck = True
       Caption = '192 x 192'
       GroupIndex = 2
@@ -1499,30 +1488,30 @@ object frmPicView: TfrmPicView
       OnExecute = actThumbSizeExecute
     end
     object actThumbSmaller: TAction
-      Category = #32553#30053#22270
-      Caption = #32553#23567#32553#30053#22270
-      Hint = #32553#23567#32553#30053#22270#23610#23544
+      Category = '缩略图'
+      Caption = '缩小缩略图'
+      Hint = '缩小缩略图尺寸'
       ImageName = 'zoom'
       OnExecute = actThumbStepExecute
     end
     object actThumbBigger: TAction
-      Category = #32553#30053#22270
-      Caption = #25918#22823#32553#30053#22270
-      Hint = #25918#22823#32553#30053#22270#23610#23544
+      Category = '缩略图'
+      Caption = '放大缩略图'
+      Hint = '放大缩略图尺寸'
       ImageName = 'zoom'
       OnExecute = actThumbStepExecute
     end
     object actProperties: TAction
-      Caption = #23646#24615
-      Hint = #26597#30475#36873#20013#22270#20687#30340#23646#24615
+      Caption = '属性'
+      Hint = '查看选中图像的属性'
       ImageName = 'doc'
       ShortCut = 32781
       OnExecute = actPropertiesExecute
     end
     object actAbout: TAction
-      Category = #24110#21161
-      Caption = #20851#20110'...'
-      Hint = #20851#20110#26412#31243#24207' (F1)'
+      Category = '帮助'
+      Caption = '关于...'
+      Hint = '关于本程序 (F1)'
       ImageName = 'panel'
       ShortCut = 112
       OnExecute = actAboutExecute
@@ -1571,9 +1560,9 @@ object frmPicView: TfrmPicView
     Top = 48
   end
   object OpenDialog1: TOpenDialog
-    Filter = #22270#20687#25991#20214'|*.*'
+    Filter = '图像文件|*.*'
     Options = [ofHideReadOnly, ofFileMustExist, ofEnableSizing]
-    Title = #25171#24320#22270#29255
+    Title = '打开图片'
     Left = 840
     Top = 48
   end
@@ -1581,15 +1570,15 @@ object frmPicView: TfrmPicView
     FavoriteLinks = <>
     FileTypes = <>
     Options = [fdoPickFolders, fdoForceFileSystem, fdoPathMustExist]
-    Title = #36873#25321#25991#20214#22841
+    Title = '选择文件夹'
     Left = 880
     Top = 48
   end
   object SaveDialog1: TSaveDialog
     DefaultExt = 'png'
-    Filter = 'PNG '#22270#20687' (*.png)|*.png'
+    Filter = 'PNG 图像 (*.png)|*.png'
     Options = [ofOverwritePrompt, ofHideReadOnly, ofPathMustExist, ofEnableSizing]
-    Title = #21478#23384#20026
+    Title = '另存为'
     Left = 920
     Top = 48
   end
@@ -1602,7 +1591,7 @@ object frmPicView: TfrmPicView
       Action = actViewSelected
     end
     object miPbOpenFolder: TMenuItem
-      Caption = #25171#24320#25991#20214#22841
+      Caption = '打开文件夹'
       OnClick = miPbOpenFolderClick
     end
     object miPbSep0: TMenuItem

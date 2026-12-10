@@ -14,6 +14,7 @@ uses
   TurboJpeg.CRT    in 'TurboJpeg\src\TurboJpeg.CRT.pas',
   TurboJpeg.Force  in 'TurboJpeg\src\TurboJpeg.Force.pas',
   TurboJpeg.Static in 'TurboJpeg\src\TurboJpeg.Static.pas',
+  uDarkMenu        in '..\Common\uDarkMenu.pas',
   uMain in 'uMain.pas' {frmPicView};
 
 {$R *.res}

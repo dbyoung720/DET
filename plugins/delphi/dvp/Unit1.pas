@@ -3,11 +3,26 @@
 interface
 
 uses Winapi.Windows, Winapi.MultiMon, Winapi.Messages, Winapi.ActiveX, Winapi.DirectShow9, Winapi.ShellAPI,
-     System.SysUtils, System.Variants, System.Classes, System.ImageList, System.Win.ComObj, System.UITypes,
+     System.SysUtils, System.Variants, System.Classes, System.Types, System.ImageList, System.Win.ComObj, System.UITypes, System.IOUtils, 
      System.Generics.Collections, System.Generics.Defaults, System.Math, System.Win.Registry, System.Actions, System.StrUtils,
      Vcl.Controls, Vcl.Forms, Vcl.StdCtrls, Vcl.Graphics, Vcl.Menus, Vcl.ImgList, Vcl.Dialogs, Vcl.ExtCtrls, Vcl.ComCtrls, Vcl.ActnList, Vcl.ActnMan,
-     Vcl.ActnCtrls, Vcl.ActnMenus, Vcl.PlatformDefaultStyleActnCtrls, Vcl.ToolWin, Vcl.ImageCollection, Vcl.VirtualImageList, Vcl.BaseImageCollection,
-     DSPlayer, DSCommon, Subtitles, SubOverlay, SubGrabber, OsdWin;
+     Vcl.ActnCtrls, Vcl.ActnMenus, Vcl.ToolWin, Vcl.ImageCollection, Vcl.VirtualImageList, Vcl.BaseImageCollection, Vcl.PlatformDefaultStyleActnCtrls, Vcl.Themes, 
+     DSPlayer, DSCommon, Subtitles, SubOverlay, SubGrabber, OsdWin, uDarkMenu, uTrackBar;
+
+const
+  { 菜单配色（具体生效的绘制在 uDarkMenu 里，这里只提供颜色和度量参数） }
+  cMenuBarBack      = TColor($002B2B2B);   // 菜单栏背景（深灰，Chrome 风格）
+  cMenuItemBack     = TColor($003C3C3C);   // 菜单项选中/悬停背景
+  cMenuBorder       = TColor($00404040);   // 菜单边框 / 分隔线
+  cMenuTextDim      = TColor($00B0B0B0);   // 快捷键等次要文字
+  cMenuTextOff      = TColor($00707070);   // 禁用项文字
+  cMenuBarItemPad96 = 10;                  // 96 DPI 下每个菜单项右侧的额外留白（像素）
+  cMenuFontH96      = 22;                  // 菜单栏设计字号（96 DPI），必须与 DFM 里 barMain.Font.Height 一致
+  cPopupFontH96     = 16;                  // 右键菜单字号（96 DPI）；实际字号 = 此值 × 当前窗口 DPI 比例
+  cMenuCheckCol     = 26;                  // 右键菜单左侧“勾选列”宽度（96 DPI）
+  cBottomBack       = TColor($002B2B2B);   // 底部控制条背景（与菜单栏同色）
+  cWheelVolumeStep  = 1;                   // 鼠标滚轮一格调整的音量（0..100）
+  WM_DPICHANGED_AFTERPARENT = $02E3;       // 父窗口 DPI 变化时子窗口收到的消息
 
 type
   TfrmVideoPlayer = class(TForm)
@@ -60,7 +75,6 @@ type
     BtnStop: TButton;
     LblTime: TLabel;
     LblState: TLabel;
-    VolumeBar: TTrackBar;
     FTimer: TTimer;
     procedure FormMenuCommand(Sender: TObject);
   private
@@ -74,6 +88,7 @@ type
     FSubDelayUs: Int64;
     FCurrentRate: Double;          // 当前倍速
     FSeeking: Boolean;
+    FSeekDragging: Boolean;        // 用户正在拖动进度条（期间定时器不覆盖滑块位置）
     FPrevFileName: string;
     FHintText: string;
     FHintUntil: TDateTime;
@@ -92,12 +107,14 @@ type
     FWheelHook: HHOOK;             // 线程级 WH_GETMESSAGE（宿主消息泵不调用本 DLL 的 Application.OnMessage）
     FLastWheelTick: Int64;         // 滚轮去重：同一格会被投递两次
     FLastWheelDelta: Integer;
-    // ---- 系统音量（滚轮/滑块/快捷键调 Windows 主音量）----
+    // ---- 系统音量（滚轮 / 快捷键调 Windows 主音量）----
     FEndpointVolume: IAudioEndpointVolume;  // Core Audio 端点音量（懒加载）
-    FSyncingVolume: Boolean;                // 程序同步滑块时不回写系统音量
     // ---- 动态菜单 ----
     FMenusBuilt: Boolean;
     FStreamActions: TObjectList<TAction>;   // 轨道/字幕动态项（自己管理生命周期）
+    // ---- 菜单栏尺寸（跟随字体 / DPI） ----
+    procedure InitMenuStyle;                 // 把本程序的配色交给 uDarkMenu（幂等）
+    procedure FitMenuBar;                    // 按当前字体重算栏高 / 项留白（内部就是 DarkMenuLayoutBar）
     // UI
     procedure BuildUI;
     procedure BuildContextMenu;
@@ -139,7 +156,7 @@ type
     function SysGetVolume: Integer;            // 0..100，失败返回 -1
     procedure SysSetVolume(AVal: Integer);
     procedure SeekBarChange(Sender: TObject);
-    procedure VolumeChange(Sender: TObject);
+    procedure SeekBarUserSeek(ABar: TTrackBar; ADragging: Boolean);
     procedure TimerTick(Sender: TObject);
     procedure FormKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
     // LAV 配置 / 渲染器
@@ -254,12 +271,23 @@ end;
 { 建界面：覆盖层 + 消息钩子 }
 procedure TfrmVideoPlayer.BuildUI;
 begin
+  // 第一件事：把配色交给 uDarkMenu，并把菜单栏切到纯 GDI 控件集。
+  // 必须在建菜单项之前做（切样式时 VCL 会重建所有菜单控件）。
+  InitMenuStyle;
+  DarkMenuInitBar(ActionManager1, barMain);
+
   PnlVideo.OnDblClick := DoFullscreen;   // 双击视频区切换全屏
   SeekBar.OnChange    := SeekBarChange;
+  // 进度条自绘（uTrackBar）：深色轨道 + 已播放高亮 + 滑块，背景与底部面板同色。
+  // 拖动期间通知我们，好让定时器别把滑块拽回播放位置。
+  PnlBottom.Color := cBottomBack;
+  DXVPAttachSeekBar(SeekBar, SeekBarUserSeek, cBottomBack);
   BtnPlay.OnClick     := DoPlayPause;
   BtnStop.OnClick     := DoStop;
-  VolumeBar.OnChange  := VolumeChange;
   pmMain.OnPopup      := ContextMenuPopup;
+  // 右键菜单：TPopupMenu 完全不看 ActionManager 的 ColorMap，只有 OwnerDraw 才能变深色
+  // 第三个参数传宿主窗口句柄：字号按该窗口所在屏幕的实际 DPI 缩放（第二屏 150% 不会停在 96 DPI）
+  DarkMenuSetupPopup(pmMain, barMain.Font, IfThen(HandleAllocated, Handle, 0));
   FTimer.OnTimer      := TimerTick;
 
   // 字幕覆盖层 / OSD：宿主为视频面板，句柄就绪后再建窗口
@@ -273,6 +301,41 @@ begin
 
   FormResize(nil);
 end;
+
+{ ---- 菜单栏 / 右键菜单：全部交给 uDarkMenu 绘制 ----
+
+  这里只做一件事：把本程序要的深色配色与度量填进 TDarkMenuStyle。
+  具体的绘制（控件集、色图、行高、文字对齐、边框、自绘）都在 uDarkMenu 里，
+  其它程序用同一份单元、换一组颜色即可。 }
+procedure TfrmVideoPlayer.InitMenuStyle;
+var
+  S: TDarkMenuStyle;
+begin
+  S := DarkMenuDefaultStyle;
+  S.BarColor     := cMenuBarBack;
+  S.ItemColor    := cMenuItemBack;
+  S.BorderColor  := cMenuBorder;
+  S.ShadowColor  := cMenuBarBack;      // 弹出菜单不留系统浅色阴影
+  S.TextColor    := clWhite;
+  S.DimTextColor := cMenuTextDim;
+  S.AccentColor  := clWhite;           // ✓ / ● 勾选标记
+  S.BarItemPad   := cMenuBarItemPad96;
+  S.BarItemSpace := 12;
+  S.SubItemPadV  := 12;
+  S.SubTextX     := 44;
+  S.CheckCol     := cMenuCheckCol;
+  S.RefFontH     := cMenuFontH96;
+  S.PopupFontH   := cPopupFontH96;
+  DarkMenuSetStyle(S);
+end;
+
+{ 按“当前字体”重算菜单栏尺寸：栏高跟随字体的实际像素高度，
+  每个菜单项右侧留出足够空白，然后强制重排。可反复调用（幂等）。 }
+procedure TfrmVideoPlayer.FitMenuBar;
+begin
+  DarkMenuLayoutBar(barMain);
+end;
+
 
 function TfrmVideoPlayer.FindClientAction(AnItem: TActionClientItem; AAction: TCustomAction): TActionClientItem;
 begin
@@ -379,6 +442,8 @@ begin
   finally
     Streams.Free;
   end;
+
+  FitMenuBar;   // 动态项重建后重新给右侧留白（顶栏的分类项宽度也会变）
 end;
 
 procedure TfrmVideoPlayer.RebuildRateMenu;
@@ -390,6 +455,11 @@ begin
   Acts[6] := actRate200; Acts[7] := actRate300; Acts[8] := actRate400;
   var Cur := FCurrentRate;
   if (FPlayer <> nil) and FPlayer.IsLoaded then Cur := FPlayer.GetRate;
+  // 倍速不在预设档位里（未加载媒体 / 播放器返回 0）时默认勾选 1.00x
+  var Hit := False;
+  for var j := 0 to 8 do
+    if Abs(RateValues[j] - Cur) < 0.005 then Hit := True;
+  if not Hit then Cur := 1.00;
   for var i := 0 to 8 do Acts[i].ImageIndex := Ord(Abs(RateValues[i] - Cur) < 0.005);
 end;
 
@@ -477,6 +547,12 @@ begin
   RateM.Caption := '倍速';
   pmMain.Items.Add(RateM);
   var Cur := Round(FPlayer.GetRate * 100);
+  // 当前倍速不在预设档位里（没加载媒体时 GetRate 返回 0，或者播放器给了个非标准值），
+  // 就默认勾选 1.00x —— 否则整个倍速子菜单一个勾都没有，看不出当前是几倍速。
+  var Hit := False;
+  for var j := Low(Rates) to High(Rates) do
+    if Rates[j] = Cur then Hit := True;
+  if not Hit then Cur := 100;
   for var i := Low(Rates) to High(Rates) do AddMenuItem(RateM, Format('%.2fx', [Rates[i] / 100]), DoRate, 0, Rates[i] = Cur, True, Rates[i]);
   RateM.Enabled := Loaded;
 
@@ -574,6 +650,10 @@ begin
     AddMenuItem(pmMain.Items, '退出全屏'#9'F11', DoFullscreen, 0, True)
   else
     AddMenuItem(pmMain.Items, '全屏'#9'F11', DoFullscreen, 0);
+
+  // 每次重建都要重新挂自绘事件（新建的项不会继承旧项的事件）
+  // 同时重新取一次 DPI：菜单可能开在另一块屏幕上
+  DarkMenuSetupPopup(pmMain, barMain.Font, IfThen(HandleAllocated, Handle, 0));
 end;
 
 { 打开 / 关闭 }
@@ -837,6 +917,16 @@ begin
   FPlayer.PositionUs := Round(SeekBar.Position / 1000 * FPlayer.DurationUs);
 end;
 
+{ uTrackBar 的回调：用户按下滑块（ADragging=True）、拖动中、松开（False）。
+  拖动期间定时器不能回写 SeekBar.Position —— 否则滑块会被播放位置拽回去；
+  松手时按最终位置再定位一次，保证拖到哪儿就播到哪儿。 }
+procedure TfrmVideoPlayer.SeekBarUserSeek(ABar: TTrackBar; ADragging: Boolean);
+begin
+  FSeekDragging := ADragging;
+  if (not ADragging) and FPlayer.IsLoaded then
+    FPlayer.PositionUs := Round(SeekBar.Position / 1000 * FPlayer.DurationUs);
+end;
+
 { 系统音量（滚轮/滑块/快捷键/静音都走 Windows 主音量） }
 
 function TfrmVideoPlayer.MediaPlaying: Boolean;
@@ -870,29 +960,18 @@ begin
   FEndpointVolume.SetMasterVolumeLevelScalar(AVal / 100, nil);
 end;
 
-procedure TfrmVideoPlayer.VolumeChange(Sender: TObject);
-begin
-  if FSyncingVolume or (not MediaPlaying) then Exit;   // 程序同步/非播放状态不回写
-  SysSetVolume(VolumeBar.Position);
-end;
-
+{ 音量调节：直接改 Windows 主音量（不再有音量滑块，OSD 显示实时读回的值） }
 procedure TfrmVideoPlayer.ApplyVolume(Delta: Integer);
 begin
-  if (VolumeBar = nil) or (Delta = 0) then Exit;
+  if Delta = 0 then Exit;
   if not MediaPlaying then Exit;   // 非播放状态不可调节
-  
+
   InitEndpointVolume;
   var V := SysGetVolume;
   if V < 0 then Exit;
-  
+
   var NewV := Min(100, Max(0, V + Delta));
   if NewV <> V then SysSetVolume(NewV);
-  FSyncingVolume := True;
-  try
-    VolumeBar.Position := NewV;
-  finally
-    FSyncingVolume := False;
-  end;
   ShowVolumeOsd;
 end;
 
@@ -904,7 +983,7 @@ begin
   if (FEndpointVolume <> nil) and Succeeded(FEndpointVolume.GetMute(M)) and M then
     OsdWin.ShowText('静音')
   else
-    OsdWin.ShowText(Format('音量 %d', [VolumeBar.Position]));
+    OsdWin.ShowText(Format('音量 %d', [Max(0, SysGetVolume)]));
 end;
 
 procedure TfrmVideoPlayer.DoVolUp(Sender: TObject);
@@ -1187,24 +1266,6 @@ const
     Result := IfThen(H > 0, Format('%d:%.2d:%.2d', [H, M, S]), Format('%.2d:%.2d', [M, S]));
   end;
 begin
-  // 音量滑块只在播放时可用；播放中跟随系统音量
-  if VolumeBar <> nil then
-  begin
-    VolumeBar.Enabled := MediaPlaying;
-    if MediaPlaying and (not FSyncingVolume) and (not VolumeBar.Focused) then
-    begin  // 滑块持有焦点=用户正在拖/按，不回写覆盖用户操作
-      var V := SysGetVolume;
-      if (V >= 0) and (V <> VolumeBar.Position) then
-      begin
-        FSyncingVolume := True;
-        try
-          VolumeBar.Position := V;
-        finally
-          FSyncingVolume := False;
-        end;
-      end;
-    end;
-  end;
   // 光标空闲隐藏检查不依赖媒体是否加载（全屏空窗口时也要生效）
   UpdateCursorVisibility;
   if not FPlayer.IsLoaded then
@@ -1217,7 +1278,9 @@ begin
   var DurUs := FPlayer.DurationUs;
   FSeeking := True;
   try
-    SeekBar.Position :=IfThen(DurUs > 0, Round(PosUs / DurUs * 1000), 0);
+    // 用户正在拖动滑块时不回写位置（否则滑块会被播放位置拽回去）
+    if not FSeekDragging then
+      SeekBar.Position :=IfThen(DurUs > 0, Round(PosUs / DurUs * 1000), 0);
   finally
     FSeeking := False;
   end;
@@ -1379,6 +1442,7 @@ begin
     RebuildRateMenu;
     RebuildRendererMenu;
   end;
+  FitMenuBar;         // 句柄与菜单项都就绪后，按实际字体定栏高/留白
   FTimer.Enabled := True;
 end;
 
@@ -1390,6 +1454,7 @@ begin
     FPlayer.RepaintVideo;
   end;
   SyncOverlays;
+  FitMenuBar;         // 尺寸/DPI 变化后校正菜单栏（没有变化时内部直接返回）
 end;
 
 procedure TfrmVideoPlayer.FormDestroy(Sender: TObject);
@@ -1412,6 +1477,15 @@ end;
 { 快捷键 }
 procedure TfrmVideoPlayer.WndProc(var Message: TMessage);
 begin
+  // 宿主把窗体拖到另一块屏幕（DPI 变化）后，Windows 只通知顶层窗口；
+  // 本窗体被宿主 SetParent 到了页签里，靠 WM_DPICHANGED_AFTERPARENT 补一次尺寸校正。
+  if (Message.Msg = WM_DPICHANGED) or (Message.Msg = WM_DPICHANGED_AFTERPARENT) then
+  begin
+    inherited;        // 先让 VCL 按新 DPI 缩放
+    FitMenuBar;       // 再按缩放后的字体校正栏高与项留白
+    Exit;
+  end;
+
   if Message.Msg = WM_KEYDOWN then
   begin
     case Message.WParam of
@@ -1527,7 +1601,7 @@ var
   Steps: Integer;
 begin
   Result := False;
-  if (FPlayer = nil) or (VolumeBar = nil) then Exit;
+  if FPlayer = nil then Exit;
   if (not IsWindow(Handle)) or (not IsWindowVisible(Handle)) then Exit;
   if Application.ModalLevel > 0 then Exit;   // 有模态窗体时不干扰
   if not GetCursorPos(P) then Exit;
@@ -1560,8 +1634,8 @@ begin
   if Steps = 0 then Steps := Ord(AWheelDelta > 0) - Ord(AWheelDelta < 0); // 高精度滚轮 / 触摸板
   if Steps = 0 then Exit;
 
-  ApplyVolume(Steps * 5);
-  SetHint(Format('音量: %d', [VolumeBar.Position]));
+  ApplyVolume(Steps * cWheelVolumeStep);
+  SetHint(Format('音量: %d', [Max(0, SysGetVolume)]));
   Result := True;
 end;
 
