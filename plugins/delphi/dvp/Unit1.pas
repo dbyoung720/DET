@@ -336,11 +336,11 @@ begin
   DarkMenuLayoutBar(barMain);
 end;
 
-
 function TfrmVideoPlayer.FindClientAction(AnItem: TActionClientItem; AAction: TCustomAction): TActionClientItem;
 begin
   Result := nil;
   if AnItem.Action = AAction then Exit(AnItem);
+  
   for var i := 0 to AnItem.Items.Count - 1 do
   begin
     Result := FindClientAction(AnItem.Items[i], AAction);
@@ -363,6 +363,7 @@ function TfrmVideoPlayer.AddDynamicItem(AParent: TActionClientItem; const ACapti
 begin
   Result := nil;
   if AParent = nil then Exit;
+  
   var A := TAction.Create(Self);
   A.Caption    := ACaption;
   A.Tag        := ATag;
