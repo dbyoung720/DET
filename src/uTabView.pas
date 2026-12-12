@@ -5,7 +5,7 @@ interface
 
 uses
   Winapi.Windows, Winapi.Messages, Winapi.GDIPAPI, Winapi.GDIPOBJ, System.SysUtils, System.Classes, System.Math, System.StrUtils, System.Types, System.UITypes,
-  Vcl.Graphics, Vcl.Controls, Vcl.ExtCtrls, Vcl.TabView, Vcl.ViewCtrlUtil, Vcl.GraphUtil, Vcl.Buttons, Vcl.ImgList, Vcl.TitleBarCtrls;
+  Vcl.Graphics, Vcl.Controls, Vcl.ExtCtrls, Vcl.TabView, Vcl.ViewCtrlUtil, Vcl.GraphUtil, Vcl.Buttons, Vcl.ImgList;
 
 type
   TTabViewTab  = Vcl.TabView.TTabViewTab;
