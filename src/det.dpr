@@ -16,6 +16,7 @@ uses
   uDllVCMFC in 'uDll\uDllVCMFC.pas',
   uTabView in 'uTabView.pas',
   uCommon in 'uCommon.pas',
+  uLang in 'uLang.pas',
   uAddModuleExe in 'uAddModuleExe.pas' {frmAddModuleExe};
 
 {$R *.res}
@@ -45,6 +46,7 @@ begin
   FLogger.Log('程序初始化完成');
   FLogger.Log('程序开始运行');
   Application.Initialize;
+  InitLanguage;
   ReportMemoryLeaksOnShutdown := True;
   Application.MainFormOnTaskbar := True;
   if not CheckShowLoginForm(@CreateMainForm, @CheckLogin, @GetTitleText, @MyMsg) then

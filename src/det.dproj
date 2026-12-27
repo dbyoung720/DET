@@ -198,6 +198,7 @@
         <DCCReference Include="uDll\uDllVCMFC.pas"/>
         <DCCReference Include="uTabView.pas"/>
         <DCCReference Include="uCommon.pas"/>
+        <DCCReference Include="uLang.pas"/>
         <DCCReference Include="uAddModuleExe.pas">
             <Form>frmAddModuleExe</Form>
             <FormType>dfm</FormType>

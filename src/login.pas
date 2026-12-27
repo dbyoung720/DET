@@ -1,8 +1,8 @@
-unit login;
+ï»¿unit login;
 
 interface
 
-uses Winapi.Windows, Winapi.Messages, System.IniFiles, System.SysUtils, System.Classes, Vcl.Controls, Vcl.Forms, Vcl.ExtCtrls, Vcl.StdCtrls, Vcl.Buttons, Vcl.Imaging.pngimage;
+uses Winapi.Windows, Winapi.Messages, System.IniFiles, System.SysUtils, System.Classes, System.StrUtils, Vcl.Graphics, Vcl.Controls, Vcl.Forms, Vcl.ExtCtrls, Vcl.StdCtrls, Vcl.Buttons, Vcl.Imaging.pngimage, uLang;
 
 const
   WM_REDRAWPASSFONT = WM_USER + $1001;
@@ -45,6 +45,7 @@ type
     FCreateMainFormProc : TCreateMainForm;
     FCheckLogin         : TCheckLogin;
     FMyMessageBox       : TMyMessageBox;
+    procedure LoadButtonImages(const ACode: string);
   protected
     procedure WMREDRAWPASSFONT(var msg: TMessage); message WM_REDRAWPASSFONT;
   end;
@@ -53,6 +54,7 @@ var
   frmLogin: TfrmLogin;
 
 {$R *.dfm}
+{$R 'res\lang_btn.res'}
 
 implementation
 
@@ -88,7 +90,7 @@ begin
     edtLoginPass.Font.Charset := GB2312_CHARSET;
     edtLoginPass.PasswordChar := #0;
     edtLoginPass.Font.Size    := 14;
-    edtLoginPass.TextHint     := 'ÃÜÂë';
+    edtLoginPass.TextHint     := LangGet('frmLogin.edtLoginPass.TextHint', 'å¯†ç ');
   end;
 end;
 
@@ -135,18 +137,35 @@ begin
   imgOK.BringToFront;
 end;
 
+{ æŒ‰å½“å‰è¯­è¨€ä»ç¨‹åºèµ„æºåŠ è½½ç™»å½•æŒ‰é’®å›¾ç‰‡ï¼ˆBTNLOGIN_<CODE> / BTNLOGINDOWN_<CODE>ï¼‰ }
+procedure TfrmLogin.LoadButtonImages(const ACode: string);
+  procedure LoadRes(AImage: TImage; const AResName: string);
+  begin
+    var LStream := TResourceStream.Create(HInstance, AResName, RT_RCDATA);
+    try
+      AImage.Picture.LoadFromStream(LStream);
+    finally
+      LStream.Free;
+    end;
+  end;
+begin
+  var LCode := IfThen(ACode.IsEmpty, 'ZH_CN', StringReplace(UpperCase(ACode), '-', '_', [rfReplaceAll]));
+  LoadRes(imgOK, 'BTNLOGIN_' + LCode);
+  LoadRes(imgOKDown, 'BTNLOGINDOWN_' + LCode);
+end;
+
 procedure TfrmLogin.imgOKClick(Sender: TObject);
 begin
   if Trim(edtLoginName.Text).IsEmpty then
   begin
-    FMyMessageBox(Handle, 'µÇÂ¼ÓÃ»§Ãû³Æ²»ÄÜÎª¿Õ¡£ÇëÊäÈëµÇÂ¼ÓÃ»§Ãû³Æ');
+    FMyMessageBox(Handle, LangGet('frmLogin.NameEmpty', 'ç™»å½•ç”¨æˆ·åç§°ä¸èƒ½ä¸ºç©ºã€‚è¯·è¾“å…¥ç™»å½•ç”¨æˆ·åç§°'));
     edtLoginName.SetFocus;
     Exit;
   end;
 
   if Trim(edtLoginPass.Text).IsEmpty then
   begin
-    FMyMessageBox(Handle, 'µÇÂ¼ÓÃ»§ÃÜÂë²»ÄÜÎª¿Õ¡£ÇëÊäÈëµÇÂ¼ÓÃ»§ÃÜÂë');
+    FMyMessageBox(Handle, LangGet('frmLogin.PassEmpty', 'ç™»å½•ç”¨æˆ·å¯†ç ä¸èƒ½ä¸ºç©ºã€‚è¯·è¾“å…¥ç™»å½•ç”¨æˆ·å¯†ç '));
     edtLoginPass.SetFocus;
     Exit;
   end;
@@ -155,7 +174,7 @@ begin
   begin
     if not FCheckLogin(edtLoginName.Text, edtLoginPass.Text) then
     begin
-      FMyMessageBox(Handle, 'µÇÂ¼´íÎó£¬ÇëÊäÈëÕıÈ·µÄµÇÂ¼Ãû³ÆºÍÃÜÂë');
+      FMyMessageBox(Handle, LangGet('frmLogin.LoginError', 'ç™»å½•é”™è¯¯ï¼Œè¯·è¾“å…¥æ­£ç¡®çš„ç™»å½•åç§°å’Œå¯†ç '));
       Exit;
     end;
   end;
@@ -184,7 +203,11 @@ begin
       frmLogin.FCreateMainFormProc  := CreateMainForm;
       frmLogin.FCheckLogin          := CheckLogin;
       frmLogin.FMyMessageBox        := MyMessageBox;
-      frmLogin.lblWelcome.Caption   := GetTitleText;
+      TranslateForm(frmLogin);
+      frmLogin.LoadButtonImages(CurrentLanguage);
+      frmLogin.lblWelcome.Caption   := LangGet('Common.AppTitleShort', GetTitleText);
+      frmLogin.lblWelcome.Hint      := GetTitleText;
+      frmLogin.lblWelcome.ShowHint  := True;
       frmLogin.ShowModal;
       frmLogin.Free;
     end;

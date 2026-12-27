@@ -185,7 +185,7 @@ begin
   begin
     if ModuleTabCount > 0 then
     begin
-      MyMSG(Handle, '修改模块信息，请先关闭所有正在运行的模块');
+      MyMSG(Handle, LangGet('Common.CloseModulesFirst', '修改模块信息，请先关闭所有正在运行的模块'));
       Exit;
     end;
 
@@ -255,7 +255,7 @@ begin
     Free;
   end;
 
-  if MessageBox(Handle, '希望立即查看效果，关闭配置窗体吗？', c_strTip, MB_YESNO OR MB_ICONQUESTION) = ID_YES then
+  if MessageBox(Handle, PChar(LangGet('Common.CloseConfigForEffect', '希望立即查看效果，关闭配置窗体吗？')), PChar(LangGet('Common.TipTitle', c_strTip)), MB_YESNO OR MB_ICONQUESTION) = ID_YES then
   begin
     CloseConfigTab;
   end;
@@ -327,8 +327,9 @@ var
 begin
   var frmAddModuleExe      := TfrmAddModuleExe.Create(nil);
   try
+    TranslateForm(frmAddModuleExe);
     frmAddModuleExe.Position := poScreenCenter;
-    frmAddModuleExe.Caption  := IfThen(iIndex = -1, '添加', '修改') + ' EXE 模块：';
+    frmAddModuleExe.Caption  := IfThen(iIndex = -1, LangGet('Common.AddEXEModuleTitle', '添加 EXE 模块：'), LangGet('Common.ModifyEXEModuleTitle', '修改 EXE 模块：'));
     if iIndex <> -1 then
     begin
       frmAddModuleExe.btnSelectEXE.Text := lvModuleEXE.Selected.Caption;
@@ -341,7 +342,7 @@ begin
 
     if (string(frmAddModuleExe.btnSelectEXE.Text).IsEmpty) or (string(frmAddModuleExe.edt2.Text).IsEmpty) or (string(frmAddModuleExe.edt3.Text).IsEmpty) or (string(frmAddModuleExe.edt4.Text).IsEmpty) then
     begin
-      MyMSG(Handle, Ifthen(iIndex = -1, '添加', '修改') + ' EXE 模块，四个字段不能有空值');
+      MyMSG(Handle, IfThen(iIndex = -1, LangGet('Common.AddEXEModuleEmpty', '添加 EXE 模块，四个字段不能有空值'), LangGet('Common.ModifyEXEModuleEmpty', '修改 EXE 模块，四个字段不能有空值')));
       Exit;
     end;
 

@@ -7,7 +7,7 @@ uses
   Vcl.Graphics, Vcl.Controls, Vcl.Forms, Vcl.Dialogs, Vcl.TitleBarCtrls, Vcl.ExtCtrls,Vcl.BaseImageCollection, Vcl.ImageCollection,
   Vcl.VirtualImageList, Vcl.ImgList, Vcl.StdCtrls, Vcl.Menus, Vcl.Imaging.pngimage, Vcl.Mask, Vcl.WinXCtrls, Vcl.ComCtrls, Vcl.Buttons, Vcl.TabView,
   Data.DB, DBAccess, UniDacVcl,Uni, PostgreSQLUniProvider, InterBaseUniProvider, DB2UniProvider, ODBCUniProvider, OracleUniProvider, MySQLUniProvider, UniProvider, SQLServerUniProvider,
-  RzTabs, RzEdit, RzBtnEdt, uCommon, uLogger, uTabView, uAddModuleExe;
+  RzTabs, RzEdit, RzBtnEdt, uCommon, uLang, uLogger, uTabView, uAddModuleExe;
 
 type
   TPanel = class(Vcl.ExtCtrls.TPanel)
@@ -52,6 +52,8 @@ type
     rztbshtSystem: TRzTabSheet;
     lblWelcome: TLabel;
     lblOnlyOneInstance: TLabel;
+    lblLanguage: TLabel;
+    cbbLanguage: TComboBox;
     edtAppTile: TEdit;
     tglswtchOnlyOneRunInstance: TToggleSwitch;
     rztbshtModuleConfig: TRzTabSheet;
@@ -120,6 +122,7 @@ type
     procedure tmrStartTimer(Sender: TObject);
     procedure tmrExpandTimer(Sender: TObject);
     procedure btnExpandClick(Sender: TObject);
+    procedure cbbLanguageChange(Sender: TObject);
     procedure FormResize(Sender: TObject);
     procedure FormCreate(Sender: TObject);
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
@@ -159,6 +162,12 @@ type
     FExpandAnimTo   : Integer;
     FExpandAnimTick : UInt64;
     FModuleAnimLayout: Boolean;
+    { 托盘菜单是否已插入显示 / 退出项 }
+    FModuleMenuHasShowItems: Boolean;
+    { 语言下拉框是否正在初始化 }
+    FUpdatingLanguage: Boolean;
+    { 语言下拉框各项对应的语言代码 }
+    FLangCodes: TArray<string>;
     { 当前激活的页签内容容器 }
     function  ActivePage: TTabPage;
     { 模块页签数量（不含参数配置页签） }
@@ -212,6 +221,10 @@ type
     { 动画期间保持模块列表宽度固定并裁切显示，避免出现横向滚动条 }
     procedure BeginModuleAnimLayout(const AContentWidth: Integer);
     procedure EndModuleAnimLayout;
+    { 应用当前语言到界面（支持运行时动态切换） }
+    procedure ApplyLanguage;
+    { 初始化语言下拉框 }
+    procedure InitLanguageCombo;
     { 重算页签条右侧要为标题栏按钮预留的宽度 }
     procedure UpdateTabViewRightMargin;
     { 屏幕 DPI 变化之后重新对齐按像素写死的宽度 }
@@ -242,20 +255,13 @@ procedure TfrmMain.tmrStartTimer(Sender: TObject);
 begin
   tmrStart.Enabled      := False;
   FbExit                := False;
-  var strTitle          := '欢迎使用' + GetTitleText;
-  Caption               := strTitle;
-  Application.Title     := strTitle;
-  lblTitle.Caption      := strTitle;
-  trycnModule.Hint      := strTitle;
+  FModuleExpanded       := True;
   CustomTitleBar.Height := ScalePx(cTitleBarHeight);
   lblTime.Caption       := GetCurrentTime;
-  lblLoginUser.Caption  := IfThen(Hint.IsEmpty, '', '当前登录用户：' + Hint);
-  CenterTitle;
+  ApplyLanguage;
   AddDllDirectory(PChar(ExtractFilePath(ParamStr(0)) + c_strPlugIns));
 
   ShowWelcomePage;
-  FModuleExpanded := True;
-  btnExpand.Hint  := c_strExpandHint;
   ApplyModulePanelWidth;
   UpdateTabViewRightMargin;
   ApplyConfigTabSizes;
@@ -295,12 +301,87 @@ begin
   rzpgcntrlModuleSortAndExeManager.ActivePageIndex := 0;
   edtAppTile.Text                                  := GetTitleText;
   rzpgcntrlDataBaseConfig.ActivePageIndex          := 1;
+  InitLanguageCombo;
   LinkDataBase;
 end;
 
 procedure TfrmMain.tmrTimeTimer(Sender: TObject);
 begin
   lblTime.Caption := GetCurrentTime;
+end;
+
+{ 应用当前语言到界面（支持运行时动态切换） }
+procedure TfrmMain.ApplyLanguage;
+begin
+  TranslateForm(Self);
+  if tlbrpnl1.CustomButtons.Count > 1 then
+  begin
+    tlbrpnl1.CustomButtons[0].Hint := LangGet('frmMain.CustomButton0.Hint');
+    tlbrpnl1.CustomButtons[1].Hint := LangGet('frmMain.CustomButton1.Hint');
+  end;
+  tglswtchOnlyOneRunInstance.StateCaptions.CaptionOn  := LangGet('frmMain.tglswtchOnlyOneRunInstance.On');
+  tglswtchOnlyOneRunInstance.StateCaptions.CaptionOff := LangGet('frmMain.tglswtchOnlyOneRunInstance.Off');
+  if lvModuleEXE.Columns.Count >= 4 then
+  begin
+    lvModuleEXE.Columns[0].Caption := LangGet('frmMain.lvModuleEXE.Col0');
+    lvModuleEXE.Columns[1].Caption := LangGet('frmMain.lvModuleEXE.Col1');
+    lvModuleEXE.Columns[2].Caption := LangGet('frmMain.lvModuleEXE.Col2');
+    lvModuleEXE.Columns[3].Caption := LangGet('frmMain.lvModuleEXE.Col3');
+  end;
+
+  var strTitle := StringReplace(LangGet('Common.WelcomeTitle'), '%s', GetTitleText, []);
+  Caption              := strTitle;
+  Application.Title    := strTitle;
+  lblTitle.Caption     := StringReplace(LangGet('Common.WelcomeTitle'), '%s', GetShortTitleText, []);
+  lblTitle.Hint        := GetTitleText;
+  lblTitle.ShowHint    := True;
+  trycnModule.Hint     := strTitle;
+  lblLoginUser.Caption := IfThen(Hint.IsEmpty, '', StringReplace(LangGet('Common.CurrentUser'), '%s', Hint, []));
+  btnExpand.Hint       := IfThen(FModuleExpanded, LangGet('Common.ExpandHint', c_strExpandHint), LangGet('Common.CollapseHint', c_strCollapHint));
+  edtAppTile.Text      := GetTitleText;
+
+  var LConfigIndex := ConfigTabIndex;
+  if LConfigIndex >= 0 then pgModule.Tabs[LConfigIndex].Caption := LangGet('Common.ConfigTab');
+  if FModuleMenuHasShowItems and (pmModule.Items.Count >= 4) then
+  begin
+    pmModule.Items[0].Caption := LangGet('Common.Show');
+    pmModule.Items[pmModule.Items.Count - 1].Caption := LangGet('Common.Exit');
+  end;
+
+  rzpgcntrlConfig.Invalidate;
+  rzpgcntrlDataBaseConfig.Invalidate;
+  rzpgcntrlModuleSortAndExeManager.Invalidate;
+  CenterTitle;
+end;
+
+{ 初始化语言下拉框 }
+procedure TfrmMain.InitLanguageCombo;
+begin
+  FUpdatingLanguage := True;
+  try
+    cbbLanguage.Items.Clear;
+    var LLangs := GetLanguageList;
+    SetLength(FLangCodes, Length(LLangs));
+    for var I := 0 to High(LLangs) do
+    begin
+      FLangCodes[I] := LLangs[I].Code;
+      cbbLanguage.Items.Add(LLangs[I].Name);
+      if SameText(LLangs[I].Code, CurrentLanguage) then cbbLanguage.ItemIndex := I;
+    end;
+  finally
+    FUpdatingLanguage := False;
+  end;
+end;
+
+procedure TfrmMain.cbbLanguageChange(Sender: TObject);
+begin
+  if FUpdatingLanguage then Exit;
+  if (cbbLanguage.ItemIndex < 0) or (cbbLanguage.ItemIndex >= Length(FLangCodes)) then Exit;
+  var LCode := FLangCodes[cbbLanguage.ItemIndex];
+  if SameText(LCode, CurrentLanguage) then Exit;
+  if not LoadLanguage(LCode) then Exit;
+  SaveLanguage(LCode);
+  ApplyLanguage;
 end;
 
 procedure TfrmMain.btnExpandClick(Sender: TObject);
@@ -325,7 +406,7 @@ end;
 procedure TfrmMain.SetModuleExpanded(const AValue: Boolean);
 begin
   FModuleExpanded := AValue;
-  btnExpand.Hint  := IfThen(FModuleExpanded, c_strExpandHint, c_strCollapHint);
+  btnExpand.Hint  := IfThen(FModuleExpanded, LangGet('Common.ExpandHint', c_strExpandHint), LangGet('Common.CollapseHint', c_strCollapHint));
   AnimateModulePanel(ScalePx(IfThen(FModuleExpanded, c_intModuleMaxWidth, c_intModuleMinWidth)));
 end;
 
@@ -458,7 +539,7 @@ procedure TfrmMain.btnExpandMouseDown(Sender: TObject; Button: TMouseButton; Shi
 begin
   if Button = TMouseButton.mbRight then
   begin
-    if (pmModule.Items.Count > 0) and (SameText(pmModule.Items[0].Caption, '显示')) then
+    if FModuleMenuHasShowItems and (pmModule.Items.Count >= 4) then
     begin
       pmModule.Items[0].Visible := False;
       pmModule.Items[1].Visible := False;
@@ -581,10 +662,10 @@ end;
 
 procedure TfrmMain.tlbrpnl1CustomButtons1Click(Sender: TObject);
 begin
-  if not SameText(pmModule.Items[0].Caption, '显示') then
+  if not FModuleMenuHasShowItems then
   begin
     var mmItem1     := TMenuItem.Create(Self);
-    mmItem1.Caption := '显示';
+    mmItem1.Caption := LangGet('Common.Show');
     mmItem1.OnClick := mniShowClick;
     pmModule.Items.Insert(0, mmItem1);
 
@@ -597,9 +678,10 @@ begin
     pmModule.Items.Add(mmItem3);
 
     var mmItem4     := TMenuItem.Create(Self);
-    mmItem4.Caption := '退出';
+    mmItem4.Caption := LangGet('Common.Exit');
     mmItem4.OnClick := mniExitClick;
     pmModule.Items.Add(mmItem4);
+    FModuleMenuHasShowItems := True;
   end
   else
   begin
@@ -737,7 +819,7 @@ begin
 
   if not ConfigTabOpen then
   begin
-    var LTab := pgModule.AddTabPage(pnlConfig, 'Config / 配置', -1);
+    var LTab := pgModule.AddTabPage(pnlConfig, LangGet('Common.ConfigTab'), -1);
     LTab.Tag   := 1;
     { 参数配置页签固定在最左边 }
     LTab.Index := 0;

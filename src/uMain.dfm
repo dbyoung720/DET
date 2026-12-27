@@ -1097,6 +1097,29 @@
             Height = 31
             Caption = '只允许运行一个实例：'
           end
+          object lblLanguage: TLabel
+            Left = 48
+            Top = 144
+            Width = 192
+            Height = 31
+            Caption = '界面语言：'
+          end
+          object cbbLanguage: TComboBox
+            Left = 304
+            Top = 141
+            Width = 384
+            Height = 39
+            Anchors = [akLeft, akTop, akRight]
+            Style = csDropDownList
+            Font.Charset = GB2312_CHARSET
+            Font.Color = clBlack
+            Font.Height = -24
+            Font.Name = '微软雅黑'
+            Font.Style = []
+            ParentFont = False
+            TabOrder = 2
+            OnChange = cbbLanguageChange
+          end
           object edtAppTile: TEdit
             Left = 304
             Top = 29

@@ -5,7 +5,7 @@ interface
 uses
   Winapi.Windows, Winapi.Messages, Winapi.ShellAPI, System.Win.Registry, System.IniFiles, System.IOUtils, System.SysUtils, System.Types, System.Classes, System.Math,
   Vcl.VirtualImageList, Vcl.ImageCollection, Vcl.Graphics, Vcl.Forms, Vcl.ComCtrls, Vcl.Menus, Vcl.Controls, Vcl.ExtCtrls,
-  uProcessAPI, CnAES, JNI, uTabView, uLogger;
+  uProcessAPI, CnAES, JNI, uTabView, uLogger, uLang;
 
 const
   c_strTitle                      = '仁杰科技信息管理系统 v4.0';
@@ -41,6 +41,9 @@ procedure DelayTime(const intTime: Cardinal);
 
 { 标题栏文本 }
 function GetTitleText: string;
+
+{ 标题栏简短文本（用于空间受限的界面显示，完整文本见 Hint） }
+function GetShortTitleText: string;
 
 { 当前时间 }
 function GetCurrentTime: string;
@@ -171,7 +174,7 @@ end;
 { 简化的 MessageBox 提示框 }
 procedure MyMSG(hWnd : THandle; const strTip: string);
 begin
-  MessageBox(hWnd, PChar(strTip), c_strTip, MB_OK OR MB_ICONINFORMATION);
+  MessageBox(hWnd, PChar(strTip), PChar(LangGet('Common.TipTitle', c_strTip)), MB_OK OR MB_ICONINFORMATION);
 end;
 
 { 子类回调函数; 拦截 Alt + F4 关闭窗体 }
@@ -918,7 +921,19 @@ begin
   var strFileName := ExtractFilePath(ParamStr(0)) + 'config.ini';
   with TIniFile.Create(strFileName) do
   begin
-    Result := ReadString('main', 'title', c_strTitle);
+    Result := ReadString('main', 'title', LangGet('Common.AppTitle', c_strTitle));
+    Free;
+  end;
+end;
+
+{ 标题栏简短文本（用于空间受限的界面显示，完整文本见 Hint） }
+function GetShortTitleText: string;
+begin
+  Result := 'DET v4.0';
+  var strFileName := ExtractFilePath(ParamStr(0)) + 'config.ini';
+  with TIniFile.Create(strFileName) do
+  begin
+    Result := ReadString('main', 'title', LangGet('Common.AppTitleShort', GetTitleText));
     Free;
   end;
 end;
@@ -928,7 +943,7 @@ function GetCurrentTime: string;
 const
   c_Day: array [1 .. 7] of string = ('星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六');
 begin
-  Result := FormatDateTime('yyyy-MM-dd hh:mm:ss', Now) + '  ' + c_Day[DayOfWeek(Now)];
+  Result := FormatDateTime('yyyy-MM-dd hh:mm:ss', Now) + '  ' + LangGet('Common.Day' + IntToStr(DayOfWeek(Now)), c_Day[DayOfWeek(Now)]);
 end;
 
 { 给页签设置图标 }
