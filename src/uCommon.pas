@@ -723,14 +723,7 @@ begin
   Result       := nil;
   var LControl := FindControlByName(Application.MainForm, 'pgModule');
   if not (LControl is TTabView) then Exit;
-
-  var LTabView := TTabView(LControl);
-  for var I := 0 to LTabView.Tabs.Count - 1 do
-  begin
-    var LPage := LTabView.Tabs[I].Control;
-    if (LPage is TTabPage) and TTabPage(LPage).HandleAllocated and (TTabPage(LPage).Handle = hTab) then
-      Exit(TTabPage(LPage));
-  end;
+  Result := TTabView(LControl).FindPageByHandle(hTab);
 end;
 
 { 获取 DLL 模块类型、名称 }

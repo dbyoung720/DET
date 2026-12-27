@@ -197,6 +197,7 @@
         <DCCReference Include="uDll\uDllVCDLG.pas"/>
         <DCCReference Include="uDll\uDllVCMFC.pas"/>
         <DCCReference Include="uTabView.pas"/>
+        <DCCReference Include="uTabFloat.pas"/>
         <DCCReference Include="uCommon.pas"/>
         <DCCReference Include="uLang.pas"/>
         <DCCReference Include="uAddModuleExe.pas">

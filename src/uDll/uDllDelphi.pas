@@ -1,18 +1,18 @@
-unit uDllDelphi;
+ï»¿unit uDllDelphi;
 
 interface
 
-uses Winapi.Windows, System.SysUtils, Vcl.Controls, Vcl.Forms, uCommon;
+uses Winapi.Windows, System.SysUtils, Vcl.Controls, Vcl.Forms, uCommon, uTabView;
 
-{ ´´½¨ Delphi Dll Form }
+{ åˆ›å»º Delphi Dll Form }
 procedure CreateDelphiFormDll(const strDllFileName: string);
 
-{ Ïú»Ù Delphi Dll Form / DLL Ä£¿é }
-procedure FreeDelphiFormDll;
+{ é”€æ¯ Delphi Dll Form / DLL æ¨¡å—ï¼›APage ä¸ºæ¨¡å—æ‰€åœ¨çš„é¡µç­¾å†…å®¹å®¹å™¨ }
+procedure FreeDelphiFormDll(APage: TTabPage);
 
 implementation
 
-{ ´´½¨ Delphi Dll Form }
+{ åˆ›å»º Delphi Dll Form }
 procedure CreateDelphiFormDll(const strDllFileName: string);
 var
   ls           : TLangStyle;
@@ -21,11 +21,11 @@ var
   chrModuleName: PAnsiChar;
 begin
   var hDllModule := LoadLibrary(PChar(strDllFileName));
-  if hDllModule = 0 then raise Exception.Create('¼ÓÔØDLLÊ§°Ü:' + strDllFileName);
+  if hDllModule = 0 then raise Exception.Create('åŠ è½½DLLå¤±è´¥:' + strDllFileName);
 
   try
     @DllDelphi := GetProcAddress(hDllModule, c_strDllExportFuncName);
-    if not Assigned(DllDelphi) then raise Exception.Create('ÕÒ²»µ½µ¼³öº¯Êı ' + c_strDllExportFuncName);
+    if not Assigned(DllDelphi) then raise Exception.Create('æ‰¾ä¸åˆ°å¯¼å‡ºå‡½æ•° ' + c_strDllExportFuncName);
 
     DllDelphi(ls, frmDll, chrModuleName);
     var frmDelphiDll := frmDll.Create(nil);
@@ -39,17 +39,17 @@ begin
       frmDelphiDll.BorderIcons    := [];
       var hWnd                    := frmDelphiDll.Handle;
 	  
-      { ×ÓÀà»Øµ÷º¯Êı; À¹½Ø Alt + F4 ¹Ø±Õ´°Ìå }
+      { å­ç±»å›è°ƒå‡½æ•°; æ‹¦æˆª Alt + F4 å…³é—­çª—ä½“ }
       var OldProc := TFNWndProc(SetWindowLongPtr(hWnd, GWL_WNDPROC, NativeInt(@PluginFormWndProc)));
       SetWindowLongPtr(hWnd, GWLP_USERDATA, NativeInt(OldProc));
 
-      var rzTab           := GetActiveTabSheet;                                                           // ²éÕÒµ±Ç°Ä£¿éÁĞ±íÖĞ¼¤»îµÄÒ³Ç©
-      rzTab.DisabledIndex := frmDelphiDll.Handle;                                                         // ´°Ìå¾ä±ú
-      rzTab.ImageIndex    := SetTabSheetExeIcon(strDllFileName, rzTab);                                   // Ä£¿éµÄÒ³Ç©Í¼Ïñ
-      rzTab.Data          := frmDelphiDll;                                                                // ±£´æ´°Ìå¶ÔÏó
-      Winapi.Windows.SetParent(hWnd, rzTab.Handle);                                                       // ÉèÖÃ¸¸´°ÌåÎª TabSheet
-      SetWindowPos(hWnd, 0, 0, 0, rzTab.ClientWidth, rzTab.ClientHeight, SWP_NOZORDER OR SWP_NOACTIVATE); // ×î´ó»¯ Dll ×Ó´°Ìå
-      frmDelphiDll.Show;                                                                                  // ÏÔÊ¾ Dll ×Ó´°Ìå
+      var rzTab           := GetActiveTabSheet;                                                           // æŸ¥æ‰¾å½“å‰æ¨¡å—åˆ—è¡¨ä¸­æ¿€æ´»çš„é¡µç­¾
+      rzTab.DisabledIndex := frmDelphiDll.Handle;                                                         // çª—ä½“å¥æŸ„
+      rzTab.ImageIndex    := SetTabSheetExeIcon(strDllFileName, rzTab);                                   // æ¨¡å—çš„é¡µç­¾å›¾åƒ
+      rzTab.Data          := frmDelphiDll;                                                                // ä¿å­˜çª—ä½“å¯¹è±¡
+      Winapi.Windows.SetParent(hWnd, rzTab.Handle);                                                       // è®¾ç½®çˆ¶çª—ä½“ä¸º TabSheet
+      SetWindowPos(hWnd, 0, 0, 0, rzTab.ClientWidth, rzTab.ClientHeight, SWP_NOZORDER OR SWP_NOACTIVATE); // æœ€å¤§åŒ– Dll å­çª—ä½“
+      frmDelphiDll.Show;                                                                                  // æ˜¾ç¤º Dll å­çª—ä½“
     except
       frmDelphiDll.Free;
       raise;
@@ -60,18 +60,18 @@ begin
   end;
 end;
 
-{ Ïú»Ù Delphi Dll Form / DLL Ä£¿é }
-procedure FreeDelphiFormDll;
+{ é”€æ¯ Delphi Dll Form / DLL æ¨¡å— }
+procedure FreeDelphiFormDll(APage: TTabPage);
 begin
-  var rzTab  := GetActiveTabSheet;
-  var frmDll := TForm(rzTab.Data);
+  if APage = nil then Exit;
+  var frmDll := TForm(APage.Data);
   if Assigned(frmDll) and frmDll.HandleAllocated then
   begin
     var hDllModule := frmDll.Tag;
     var OldProc    := TFNWndProc(GetWindowLongPtr(frmDll.Handle, GWLP_USERDATA));
     SetWindowLongPtr(frmDll.Handle, GWL_WNDPROC, NativeInt(OldProc));
     frmDll.Free;
-    rzTab.Data := nil;
+    APage.Data := nil;
     DelayTime(100);
     FreeLibrary(hDllModule);
   end;

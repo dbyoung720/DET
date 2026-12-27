@@ -1,4 +1,4 @@
-unit uDllExe;
+ï»¿unit uDllExe;
 {
   Func : EXE Form Excute / EXE Form Close;
   Auth : dbyoung@sina.com
@@ -7,18 +7,18 @@ unit uDllExe;
 
 interface
 
-uses Winapi.Windows, Winapi.Messages, System.Classes, System.SysUtils, System.Math, System.StrUtils, System.Types, Vcl.Controls, Vcl.Forms, uCommon;
+uses Winapi.Windows, Winapi.Messages, System.Classes, System.SysUtils, System.Math, System.StrUtils, System.Types, Vcl.Controls, Vcl.Forms, uCommon, uTabView;
 
-{ ´´½¨ EXE Form }
+{ åˆ›å»º EXE Form }
 procedure CreateEXEForm(const strFileName: string);
 
-{ Ïú»Ù EXE Form }
-procedure FreeEXEForm();
+{ é”€æ¯ EXE Formï¼›APage ä¸ºæ¨¡å—æ‰€åœ¨çš„é¡µç­¾å†…å®¹å®¹å™¨ }
+procedure FreeEXEForm(APage: TTabPage);
 
 implementation
 
 const
-  { µÈÄ¿±ê³ÌĞò´´½¨Ö÷´°¿ÚµÄ×î³¤Ê±¼ä£º³¬¹ıÕâ¸öÊ±¼ä»¹ÕÒ²»µ½£¬¾Íµ±×÷¡°±êÌâÆ¥Åä²»ÉÏ¡±´¦Àí }
+  { ç­‰ç›®æ ‡ç¨‹åºåˆ›å»ºä¸»çª—å£çš„æœ€é•¿æ—¶é—´ï¼šè¶…è¿‡è¿™ä¸ªæ—¶é—´è¿˜æ‰¾ä¸åˆ°ï¼Œå°±å½“ä½œâ€œæ ‡é¢˜åŒ¹é…ä¸ä¸Šâ€å¤„ç† }
   c_intExeWaitMs   = 6000;
   c_intExeWaitMax  = 8;
   c_intExeGuardMax = 8;
@@ -29,7 +29,7 @@ type
     Tick: UInt64;
   end;
 
-  { ´°¿ÚÊØÎÀ£º¼ÇÂ¼¡°ÄÄ¸öÒ³Ç©ÕıÔÚµÈÄÄ¸ö½ø³Ì¡±£¬ÓÃÀ´°´Ò³Ç©×°Ğ¶ WinEvent ¹³×Ó }
+  { çª—å£å®ˆå«ï¼šè®°å½•â€œå“ªä¸ªé¡µç­¾æ­£åœ¨ç­‰å“ªä¸ªè¿›ç¨‹â€ï¼Œç”¨æ¥æŒ‰é¡µç­¾è£…å¸ WinEvent é’©å­ }
   TExeGuard = record
     Tab : THandle;
     PID : DWORD;
@@ -37,36 +37,36 @@ type
   end;
 
 var
-  { ¸÷Ò³Ç©µÄµÈ´ıÆğÊ¼Ê±¿Ì£¨¶¨³¤Êı×é£¬ÔËĞĞÆÚ²»·ÖÅäÄÚ´æ£© }
+  { å„é¡µç­¾çš„ç­‰å¾…èµ·å§‹æ—¶åˆ»ï¼ˆå®šé•¿æ•°ç»„ï¼Œè¿è¡ŒæœŸä¸åˆ†é…å†…å­˜ï¼‰ }
   g_ExeWaits: array[0..c_intExeWaitMax - 1] of TExeWait;
 
-  { ¸÷Ò³Ç©µÄ´°¿ÚÊØÎÀ£¨Í¬Ñù¶¨³¤£¬²»·ÖÅäÄÚ´æ£© }
+  { å„é¡µç­¾çš„çª—å£å®ˆå«ï¼ˆåŒæ ·å®šé•¿ï¼Œä¸åˆ†é…å†…å­˜ï¼‰ }
   g_ExeGuards: array[0..c_intExeGuardMax - 1] of TExeGuard;
 
-{ ÔÚºóÌ¨Ïß³ÌÀï°Ñ´°¿ÚÅ²³öÆÁÄ»¡£
-  SetWindowPos ¶Ô±ğµÄ½ø³ÌµÄ´°¿ÚÊÇÍ¬²½ÏûÏ¢£ºÄ¿±êÏß³ÌÕıÃ¦×Å´´½¨×Ô¼ºµÄ´°¿ÚÊ±£¬µ÷ÓÃ·½»áÒ»Ö±µÈµ½
-  ËüÄÜ¹»´¦ÀíÏûÏ¢ÎªÖ¹£¨Êµ²â 200ms ×óÓÒ£©¡£Õâ»î¶ù·ÅÔÚ det µÄ½çÃæÏß³ÌÀï»á°ÑÕû¸ö³ÌĞò¿¨×¡£¬
-  ËùÒÔ¶ª¸øÒ»¸öÒ»´ÎĞÔÏß³Ì ¡ª¡ª ËüµÈ¶à¾Ã¶¼ÎŞËùÎ½£¬det µÄ½çÃæÕÕ³£ÏìÓ¦¡£
-  ÕâÀï±ØĞëÓÃÍ¬²½µ÷ÓÃ£¨¶ø²»ÊÇ SWP_ASYNCWINDOWPOS£©£¬ÒòÎªÖ»ÓĞÍ¬²½µ÷ÓÃ²Å±£Ö¤¡°´°¿ÚÕæÕıÏÔÊ¾
-  µ½ÆÁÄ»ÉÏÖ®Ç°¡±¾ÍÒÑ¾­±»Å²×ßÁË£»Òì²½Í¶µİ»áÅÅÔÚÄ¿±êÏß³Ì×Ô¼ºµÄÏûÏ¢¶ÓÁĞºóÃæ£¬µÈÓÚ°××ö }
+{ åœ¨åå°çº¿ç¨‹é‡ŒæŠŠçª—å£æŒªå‡ºå±å¹•ã€‚
+  SetWindowPos å¯¹åˆ«çš„è¿›ç¨‹çš„çª—å£æ˜¯åŒæ­¥æ¶ˆæ¯ï¼šç›®æ ‡çº¿ç¨‹æ­£å¿™ç€åˆ›å»ºè‡ªå·±çš„çª—å£æ—¶ï¼Œè°ƒç”¨æ–¹ä¼šä¸€ç›´ç­‰åˆ°
+  å®ƒèƒ½å¤Ÿå¤„ç†æ¶ˆæ¯ä¸ºæ­¢ï¼ˆå®æµ‹ 200ms å·¦å³ï¼‰ã€‚è¿™æ´»å„¿æ”¾åœ¨ det çš„ç•Œé¢çº¿ç¨‹é‡Œä¼šæŠŠæ•´ä¸ªç¨‹åºå¡ä½ï¼Œ
+  æ‰€ä»¥ä¸¢ç»™ä¸€ä¸ªä¸€æ¬¡æ€§çº¿ç¨‹ â€”â€” å®ƒç­‰å¤šä¹…éƒ½æ— æ‰€è°“ï¼Œdet çš„ç•Œé¢ç…§å¸¸å“åº”ã€‚
+  è¿™é‡Œå¿…é¡»ç”¨åŒæ­¥è°ƒç”¨ï¼ˆè€Œä¸æ˜¯ SWP_ASYNCWINDOWPOSï¼‰ï¼Œå› ä¸ºåªæœ‰åŒæ­¥è°ƒç”¨æ‰ä¿è¯â€œçª—å£çœŸæ­£æ˜¾ç¤º
+  åˆ°å±å¹•ä¸Šä¹‹å‰â€å°±å·²ç»è¢«æŒªèµ°äº†ï¼›å¼‚æ­¥æŠ•é€’ä¼šæ’åœ¨ç›®æ ‡çº¿ç¨‹è‡ªå·±çš„æ¶ˆæ¯é˜Ÿåˆ—åé¢ï¼Œç­‰äºç™½åš }
 function MoveOffscreenThread(p: Pointer): DWORD; stdcall;
 begin
   Result := 0;
   if not IsWindow(THandle(p)) then Exit;
 
-  { Õâ¸öÏß³Ì¿ÉÄÜÒªµÈÉÏ°ÙºÁÃë²ÅÕæÕı¶¯ÊÖ¡£Èç¹ûÕâÆÚ¼ä´°¿ÚÒÑ¾­±»¹Ò½øÒ³Ç©ÁË£¬¾Í²»ÒªÔÙÅ²£¬
-    ·ñÔò»á°Ñ¸ÕÇ¶ºÃµÄ´°¿ÚÍÆ³öÒ³Ç©£¨¶¥²ã´°¿ÚµÄ¸¸ÊÇ×ÀÃæ£¬±» SetParent Ö®ºó¸¸¾ÍÊÇÒ³Ç©£© }
+  { è¿™ä¸ªçº¿ç¨‹å¯èƒ½è¦ç­‰ä¸Šç™¾æ¯«ç§’æ‰çœŸæ­£åŠ¨æ‰‹ã€‚å¦‚æœè¿™æœŸé—´çª—å£å·²ç»è¢«æŒ‚è¿›é¡µç­¾äº†ï¼Œå°±ä¸è¦å†æŒªï¼Œ
+    å¦åˆ™ä¼šæŠŠåˆšåµŒå¥½çš„çª—å£æ¨å‡ºé¡µç­¾ï¼ˆé¡¶å±‚çª—å£çš„çˆ¶æ˜¯æ¡Œé¢ï¼Œè¢« SetParent ä¹‹åçˆ¶å°±æ˜¯é¡µç­¾ï¼‰ }
   if GetAncestor(THandle(p), GA_PARENT) <> GetDesktopWindow() then Exit;
 
   SetWindowPos(THandle(p), 0, -32000, -32000, 0, 0, SWP_NOSIZE or SWP_NOZORDER or SWP_NOACTIVATE or SWP_NOREDRAW);
 end;
 
-{ ´°¿ÚÊØÎÀ»Øµ÷£º¶¢×¡Ä¿±ê½ø³ÌµÄ¡°´°¿Ú´´½¨ / ´°¿ÚÏÔÊ¾¡±ÊÂ¼ş¡£
-  ÓĞµÄ³ÌĞò£¨×¢²á±í±à¼­Æ÷¾ÍÊÇ£©²»Àí STARTUPINFO ÀïµÄ SW_HIDE£¬´°¿ÚÒ»´´½¨¾Í°Ñ×Ô¼ºÏÔÊ¾³öÀ´£»
-  µÈÎÒÃÇ 20ms µÄ¶¨Ê±Æ÷·¢ÏÖËüÊ±£¬ËüÒÑ¾­ÔÚÆÁÄ»ÉÏ»­¹ıÒ»Á½Ö¡ÁË ¡ª¡ª Õâ¾ÍÊÇ¡°ÉÁÒ»ÏÂ¡±¡£
-  ÕâÀïÔÚÊÂ¼şµ½´ïµÄ 1~2ms ÄÚ°Ñ´°¿ÚÅ²µ½ÆÁÄ»Íâ²¢²ØÆğÀ´£¬Í¨³£¸ÏÔÚ»­ÃæºÏ³ÉÎªÆÁÄ»Ö®Ç°¡£
-  ×¢Òâ£ºEVENT_OBJECT_CREATE µ½´ïÊ±´°¿Ú»¹Ã»ÓĞÏÔÊ¾£¬´ËÊ±Ö»Å²Î»ÖÃ²»µ÷ÓÃ ShowWindow£¬
-  µÈÓÚÈÃËüÔÚÆÁÄ»ÍâÍê³É¡°³öÉú¡±£¬³ÌĞòÉÔºó×Ô¼º ShowWindow Ê±ÓÃ»§Ò²¿´²»¼û¡£ }
+{ çª—å£å®ˆå«å›è°ƒï¼šç›¯ä½ç›®æ ‡è¿›ç¨‹çš„â€œçª—å£åˆ›å»º / çª—å£æ˜¾ç¤ºâ€äº‹ä»¶ã€‚
+  æœ‰çš„ç¨‹åºï¼ˆæ³¨å†Œè¡¨ç¼–è¾‘å™¨å°±æ˜¯ï¼‰ä¸ç† STARTUPINFO é‡Œçš„ SW_HIDEï¼Œçª—å£ä¸€åˆ›å»ºå°±æŠŠè‡ªå·±æ˜¾ç¤ºå‡ºæ¥ï¼›
+  ç­‰æˆ‘ä»¬ 20ms çš„å®šæ—¶å™¨å‘ç°å®ƒæ—¶ï¼Œå®ƒå·²ç»åœ¨å±å¹•ä¸Šç”»è¿‡ä¸€ä¸¤å¸§äº† â€”â€” è¿™å°±æ˜¯â€œé—ªä¸€ä¸‹â€ã€‚
+  è¿™é‡Œåœ¨äº‹ä»¶åˆ°è¾¾çš„ 1~2ms å†…æŠŠçª—å£æŒªåˆ°å±å¹•å¤–å¹¶è—èµ·æ¥ï¼Œé€šå¸¸èµ¶åœ¨ç”»é¢åˆæˆä¸ºå±å¹•ä¹‹å‰ã€‚
+  æ³¨æ„ï¼šEVENT_OBJECT_CREATE åˆ°è¾¾æ—¶çª—å£è¿˜æ²¡æœ‰æ˜¾ç¤ºï¼Œæ­¤æ—¶åªæŒªä½ç½®ä¸è°ƒç”¨ ShowWindowï¼Œ
+  ç­‰äºè®©å®ƒåœ¨å±å¹•å¤–å®Œæˆâ€œå‡ºç”Ÿâ€ï¼Œç¨‹åºç¨åè‡ªå·± ShowWindow æ—¶ç”¨æˆ·ä¹Ÿçœ‹ä¸è§ã€‚ }
 procedure ExeGuardHookProc(hWinEventHook: THandle; event: DWORD; hWnd: THandle; idObject, idChild: LongInt; idEventThread, dwmsEventTime: DWORD); stdcall;
 var
   I    : Integer;
@@ -84,27 +84,27 @@ begin
   begin
     if g_ExeGuards[I].PID <> PID then Continue;
 
-    { Ö»´¦ÀíÕâ¸ö½ø³ÌµÄ¶ÀÁ¢¶¥²ã¡°Ö÷´°¿Ú¡±£º
-      - ×Ó´°¿Ú²»¶¯£»
-      - ÓĞ Owner µÄ²»¶¯£¨¶Ô»°¿ò¡¢²Ëµ¥¡¢ÌáÊ¾¿ò¶¼´ø Owner£©£¬·ñÔò»á°Ñ³ÌĞò×Ô¼ºµ¯³öµÄ
-        ²Ëµ¥ºÍÌáÊ¾Ò»Æğ²Øµô£»
-      - ±ØĞë´ø±êÌâÀ¸»ò¿Éµ÷±ß¿ò¡£²Ëµ¥¡¢tooltip¡¢IME ºòÑ¡´°¶¼Ã»ÓĞÕâÁ½Ñù£»
-        ·´¹ıÀ´²»ÄÜ¿¿¡°Ã»ÓĞ WS_POPUP¡±À´É¸ ¡ª¡ª VCL Ğ´µÄÖ÷´°¿Ú£¨MiniPlayer ¾ÍÊÇ£©±¾Éí¾ÍÊÇ
-        WS_POPUP ÑùÊ½£¬ÄÇÑù»á°ÑÕæÕıÒª²ØµÄÖ÷´°¿ÚÂ©µô }
+    { åªå¤„ç†è¿™ä¸ªè¿›ç¨‹çš„ç‹¬ç«‹é¡¶å±‚â€œä¸»çª—å£â€ï¼š
+      - å­çª—å£ä¸åŠ¨ï¼›
+      - æœ‰ Owner çš„ä¸åŠ¨ï¼ˆå¯¹è¯æ¡†ã€èœå•ã€æç¤ºæ¡†éƒ½å¸¦ Ownerï¼‰ï¼Œå¦åˆ™ä¼šæŠŠç¨‹åºè‡ªå·±å¼¹å‡ºçš„
+        èœå•å’Œæç¤ºä¸€èµ·è—æ‰ï¼›
+      - å¿…é¡»å¸¦æ ‡é¢˜æ æˆ–å¯è°ƒè¾¹æ¡†ã€‚èœå•ã€tooltipã€IME å€™é€‰çª—éƒ½æ²¡æœ‰è¿™ä¸¤æ ·ï¼›
+        åè¿‡æ¥ä¸èƒ½é â€œæ²¡æœ‰ WS_POPUPâ€æ¥ç­› â€”â€” VCL å†™çš„ä¸»çª—å£ï¼ˆMiniPlayer å°±æ˜¯ï¼‰æœ¬èº«å°±æ˜¯
+        WS_POPUP æ ·å¼ï¼Œé‚£æ ·ä¼šæŠŠçœŸæ­£è¦è—çš„ä¸»çª—å£æ¼æ‰ }
     if GetAncestor(hWnd, GA_ROOT) <> hWnd then Exit;
     if (GetWindowLongPtr(hWnd, GWL_STYLE) and WS_CHILD) <> 0 then Exit;
     if GetWindow(hWnd, GW_OWNER) <> 0 then Exit;
     if (GetWindowLongPtr(hWnd, GWL_STYLE) and (WS_CAPTION or WS_THICKFRAME)) = 0 then Exit;
 
-    { ½»¸øºóÌ¨Ïß³ÌÈ¥Å²£¨¼û MoveOffscreenThread µÄËµÃ÷£©£¬det µÄ½çÃæ²»»á±»ËüÍÏ×¡¡£
-      ÕâÀï¿ÌÒâ²»µ÷ ShowWindow ÏµÁĞ£ºÍ¶µİ³öÈ¥µÄÒş²ØÏûÏ¢¿ÉÄÜ±ÈºóÃæ SetParentForm ÀïµÄ
-      SW_SHOW »¹Ííµ½£¬·´¶ø°ÑÇ¶ºÃµÄ´°¿ÚÓÖ²ØÆğÀ´¡£°Ñ´°¿Ú·Åµ½ÆÁÄ»Íâ¾Í×ã¹»ÁË }
+    { äº¤ç»™åå°çº¿ç¨‹å»æŒªï¼ˆè§ MoveOffscreenThread çš„è¯´æ˜ï¼‰ï¼Œdet çš„ç•Œé¢ä¸ä¼šè¢«å®ƒæ‹–ä½ã€‚
+      è¿™é‡Œåˆ»æ„ä¸è°ƒ ShowWindow ç³»åˆ—ï¼šæŠ•é€’å‡ºå»çš„éšè—æ¶ˆæ¯å¯èƒ½æ¯”åé¢ SetParentForm é‡Œçš„
+      SW_SHOW è¿˜æ™šåˆ°ï¼Œåè€ŒæŠŠåµŒå¥½çš„çª—å£åˆè—èµ·æ¥ã€‚æŠŠçª—å£æ”¾åˆ°å±å¹•å¤–å°±è¶³å¤Ÿäº† }
     CloseHandle(CreateThread(nil, 0, @MoveOffscreenThread, Pointer(hWnd), 0, dwTid));
     Exit;
   end;
 end;
 
-{ Ğ¶µôÄ³¸öÒ³Ç©µÄ´°¿ÚÊØÎÀ }
+{ å¸æ‰æŸä¸ªé¡µç­¾çš„çª—å£å®ˆå« }
 procedure ClearExeGuard(const Tab: THandle);
 begin
   if Tab = 0 then Exit;
@@ -119,12 +119,12 @@ begin
     end;
 end;
 
-{ ¸øÄ³¸öÒ³Ç©×°ÉÏ´°¿ÚÊØÎÀ£¬¶¢×¡Ö¸¶¨½ø³Ì¡£°´½ø³Ì¹ıÂË£¬ÏµÍ³µÄÆäËüÊÂ¼ş²»»áËÍ¹ıÀ´ }
+{ ç»™æŸä¸ªé¡µç­¾è£…ä¸Šçª—å£å®ˆå«ï¼Œç›¯ä½æŒ‡å®šè¿›ç¨‹ã€‚æŒ‰è¿›ç¨‹è¿‡æ»¤ï¼Œç³»ç»Ÿçš„å…¶å®ƒäº‹ä»¶ä¸ä¼šé€è¿‡æ¥ }
 procedure InstallExeGuard(const Tab: THandle; const PID: DWORD);
 begin
   if (Tab = 0) or (PID = 0) then Exit;
 
-  ClearExeGuard(Tab);   { Í¬Ò»Ò³Ç©Ö»±£ÁôÒ»¸ö }
+  ClearExeGuard(Tab);   { åŒä¸€é¡µç­¾åªä¿ç•™ä¸€ä¸ª }
 
   var iSlot := -1;
   for var I := Low(g_ExeGuards) to High(g_ExeGuards) do
@@ -133,14 +133,14 @@ begin
       iSlot := I;
       Break;
     end;
-  if iSlot < 0 then Exit;   { ²ÛÎ»Âú£¨8 ¸ö³ÌĞòÍ¬Ê±Æô¶¯²Å¿ÉÄÜ£©£¬ÍË»¯ÎªÔ­À´µÄ¶¨Ê±Æ÷·½°¸ }
+  if iSlot < 0 then Exit;   { æ§½ä½æ»¡ï¼ˆ8 ä¸ªç¨‹åºåŒæ—¶å¯åŠ¨æ‰å¯èƒ½ï¼‰ï¼Œé€€åŒ–ä¸ºåŸæ¥çš„å®šæ—¶å™¨æ–¹æ¡ˆ }
 
   g_ExeGuards[iSlot].Tab := Tab;
   g_ExeGuards[iSlot].PID := PID;
   g_ExeGuards[iSlot].Hook := SetWinEventHook(EVENT_OBJECT_CREATE, EVENT_OBJECT_SHOW, 0, @ExeGuardHookProc, PID, 0, WINEVENT_OUTOFCONTEXT);
 end;
 
-{ µÇ¼ÇÒ»¸öÒ³Ç©¿ªÊ¼µÈ´ı EXE Ö÷´°¿Ú }
+{ ç™»è®°ä¸€ä¸ªé¡µç­¾å¼€å§‹ç­‰å¾… EXE ä¸»çª—å£ }
 procedure MarkExeWait(const Tab: THandle);
 begin
   if Tab = 0 then Exit;
@@ -167,7 +167,7 @@ begin
   g_ExeWaits[iSlot].Tick := GetTickCount64;
 end;
 
-{ µÈ´ıÊÇ·ñÒÑ¾­³¬Ê±£»Ã»ÓĞµÇ¼Ç¹ıµÄÒ³Ç©°´¡°ÒÑ³¬Ê±¡±´¦Àí }
+{ ç­‰å¾…æ˜¯å¦å·²ç»è¶…æ—¶ï¼›æ²¡æœ‰ç™»è®°è¿‡çš„é¡µç­¾æŒ‰â€œå·²è¶…æ—¶â€å¤„ç† }
 function ExeWaitExpired(const Tab: THandle): Boolean;
 begin
   Result := True;
@@ -176,7 +176,7 @@ begin
       Exit(GetTickCount64 - g_ExeWaits[I].Tick >= UInt64(c_intExeWaitMs));
 end;
 
-{ ½áÊøµÈ´ı }
+{ ç»“æŸç­‰å¾… }
 procedure ClearExeWait(const Tab: THandle);
 begin
   for var I := Low(g_ExeWaits) to High(g_ExeWaits) do
@@ -187,14 +187,14 @@ var
   g_FindClass : string  = '';
   g_FindHidden: THandle = 0;
 
-{ °´ÀàÃûÕÒ¡°Òş²Ø×ÅµÄ¡±¶¥²ã´°¿Ú£ºÎÒÃÇÊÇÓÃ SW_HIDE Æô¶¯ËüµÄ£¬ÕÒ²»µ½¾ÍËµÃ÷±êÌâ¶Ô²»ÉÏ }
+{ æŒ‰ç±»åæ‰¾â€œéšè—ç€çš„â€é¡¶å±‚çª—å£ï¼šæˆ‘ä»¬æ˜¯ç”¨ SW_HIDE å¯åŠ¨å®ƒçš„ï¼Œæ‰¾ä¸åˆ°å°±è¯´æ˜æ ‡é¢˜å¯¹ä¸ä¸Š }
 function EnumHiddenByClassProc(hWnd: THandle; lParam: LPARAM): BOOL; stdcall;
 var
   cls: array[0..255] of Char;
 begin
   Result := True;
 
-  { Ö»ÒªÒş²ØµÄ£º×ÀÃæÉÏÒÑ¾­´ò¿ªµÄÍ¬Àà´°¿ÚÊÇ¿É¼ûµÄ£¬¾ø²»ÄÜ°Ñ±ğÈËµÄ´°¿ÚÇÀ½øÒ³Ç© }
+  { åªè¦éšè—çš„ï¼šæ¡Œé¢ä¸Šå·²ç»æ‰“å¼€çš„åŒç±»çª—å£æ˜¯å¯è§çš„ï¼Œç»ä¸èƒ½æŠŠåˆ«äººçš„çª—å£æŠ¢è¿›é¡µç­¾ }
   if IsWindowVisible(hWnd) then Exit;
   if GetWindowLongPtr(hWnd, GWL_STYLE) and WS_CHILD <> 0 then Exit;
 
@@ -214,7 +214,7 @@ begin
   Result := g_FindHidden;
 end;
 
-{ ²éÕÒ EXE µÄÖ÷´°ÌåÊÇ·ñ³É¹¦´´½¨ }
+{ æŸ¥æ‰¾ EXE çš„ä¸»çª—ä½“æ˜¯å¦æˆåŠŸåˆ›å»º }
 procedure FindExeFormCreate(hWnd: THandle; uMsg, idEvent: UINT; dwTime: DWORD); stdcall;
 var 
   strFileName         : string;
@@ -246,44 +246,44 @@ begin
   var hEXEFormHandle2 := FindWindow(PChar(strExeFormClassName), PChar(strTitle2));
   if (hEXEFormHandle1 = 0) and (hEXEFormHandle2 = 0) then
   begin
-    { ´°¿Ú»¹Ã»´´½¨³öÀ´ÊÇÕı³£µÄ£¨³ÌĞò¸ÕÆô¶¯£©£¬µÈ¹»Ê±¼äÔÙËµ }
+    { çª—å£è¿˜æ²¡åˆ›å»ºå‡ºæ¥æ˜¯æ­£å¸¸çš„ï¼ˆç¨‹åºåˆšå¯åŠ¨ï¼‰ï¼Œç­‰å¤Ÿæ—¶é—´å†è¯´ }
     if not ExeWaitExpired(idEvent) then Exit;
 
-    { ³¬Ê±¡£±êÌâ¶à°ë¶Ô²»ÉÏ£¬ÍËÒ»²½°´¡°ÀàÃû + Òş²Ø¡±ÕÒÒ»´Î£ºÖ»ÓĞÎÒÃÇ¸ÕÆô¶¯µÄÄÇ¸ö´°¿ÚÊÇÒş²ØµÄ£¬×ÀÃæÉÏÒÑ¾­´ò¿ªµÄÍ¬Àà´°¿ÚÊÇ¿É¼ûµÄ£¬²»»á±»ÎóÈÏ }
+    { è¶…æ—¶ã€‚æ ‡é¢˜å¤šåŠå¯¹ä¸ä¸Šï¼Œé€€ä¸€æ­¥æŒ‰â€œç±»å + éšè—â€æ‰¾ä¸€æ¬¡ï¼šåªæœ‰æˆ‘ä»¬åˆšå¯åŠ¨çš„é‚£ä¸ªçª—å£æ˜¯éšè—çš„ï¼Œæ¡Œé¢ä¸Šå·²ç»æ‰“å¼€çš„åŒç±»çª—å£æ˜¯å¯è§çš„ï¼Œä¸ä¼šè¢«è¯¯è®¤ }
     hEXEFormHandle1 := FindHiddenWindowByClass(strExeFormClassName);
     if hEXEFormHandle1 = 0 then
     begin
       KillTimer(Application.MainForm.Handle, idEvent);
       ClearExeWait(idEvent);
-      ClearExeGuard(idEvent);   { ·ÅÆúµÈ´ı£¬ÊØÎÀÒ²±ØĞë³·µô£¬·ñÔò½ø³ÌÒÔºóµÄ´°¿ÚÈ«±»²ØÆğÀ´ }
-      MyMSG(Application.MainForm.Handle, Format('³ÌĞòÒÑ¾­Æô¶¯£¬µ«Ã»ÓĞÕÒµ½ËüµÄÖ÷´°¿Ú£¨ÀàÃû£º%s£©¡£' + sLineBreak + 'Çë¼ì²éÅäÖÃÖĞ¸Ã³ÌĞòµÄ´°¿ÚÀàÃûÓë±êÌâÊÇ·ñÕıÈ·¡£', [strExeFormClassName]));
+      ClearExeGuard(idEvent);   { æ”¾å¼ƒç­‰å¾…ï¼Œå®ˆå«ä¹Ÿå¿…é¡»æ’¤æ‰ï¼Œå¦åˆ™è¿›ç¨‹ä»¥åçš„çª—å£å…¨è¢«è—èµ·æ¥ }
+      MyMSG(Application.MainForm.Handle, Format('ç¨‹åºå·²ç»å¯åŠ¨ï¼Œä½†æ²¡æœ‰æ‰¾åˆ°å®ƒçš„ä¸»çª—å£ï¼ˆç±»åï¼š%sï¼‰ã€‚' + sLineBreak + 'è¯·æ£€æŸ¥é…ç½®ä¸­è¯¥ç¨‹åºçš„çª—å£ç±»åä¸æ ‡é¢˜æ˜¯å¦æ­£ç¡®ã€‚', [strExeFormClassName]));
       Exit;
     end;
   end;
 
-  { ´°ÌåÕÒµ½ÁË }
+  { çª—ä½“æ‰¾åˆ°äº† }
   hEXEFormHandle := Ifthen(hEXEFormHandle1 <> 0, hEXEFormHandle1, hEXEFormHandle2);
 
-  { ¹Ø±Õ¶¨Ê±Æ÷£¬½áÊøµÈ´ı¼ÆÊ± }
+  { å…³é—­å®šæ—¶å™¨ï¼Œç»“æŸç­‰å¾…è®¡æ—¶ }
   KillTimer(Application.MainForm.Handle, idEvent);
   ClearExeWait(idEvent);
 
-  { ´°¿ÚÒÑ¾­Âäµ½ÎÒÃÇÊÖÀï£¬ÊØÎÀµ½´ËÎªÖ¹£º²»Ğ¶µôµÄ»°£¬ÏÂÃæ SetParentForm ÀïÄÇ´Î SW_SHOW »á±»Ëüµ±³É¡°³ÌĞò×Ô¼ºµ¯´°¡±£¬Á¢¿ÌÓÖ²ØÆğÀ´£¬Ò³Ç©Àï¾ÍÓÀÔ¶¿´²»µ½ÄÚÈİ }
+  { çª—å£å·²ç»è½åˆ°æˆ‘ä»¬æ‰‹é‡Œï¼Œå®ˆå«åˆ°æ­¤ä¸ºæ­¢ï¼šä¸å¸æ‰çš„è¯ï¼Œä¸‹é¢ SetParentForm é‡Œé‚£æ¬¡ SW_SHOW ä¼šè¢«å®ƒå½“æˆâ€œç¨‹åºè‡ªå·±å¼¹çª—â€ï¼Œç«‹åˆ»åˆè—èµ·æ¥ï¼Œé¡µç­¾é‡Œå°±æ°¸è¿œçœ‹ä¸åˆ°å†…å®¹ }
   ClearExeGuard(idEvent);
 
-  { Ò³Ç©Í¼±ê }
+  { é¡µç­¾å›¾æ ‡ }
   GetWindowThreadProcessId(hEXEFormHandle, @PID);
   strFileName      := GetProcessName(PID, true);
   rzTab.ImageIndex := SetTabSheetExeIcon(strFileName, rzTab);
 
-  { ½« EXE Ö÷´°Ìå·ÅÖÃµ½ Tab ´°¿ÚÖĞ£»Ç¶Èë³É¹¦²Å°Ñ¾ä±ú¼ÇÈëÒ³Ç©£¨¹Ø±ÕÒ³Ç©Ê±¾İ´Ë½áÊø½ø³Ì£© }
+  { å°† EXE ä¸»çª—ä½“æ”¾ç½®åˆ° Tab çª—å£ä¸­ï¼›åµŒå…¥æˆåŠŸæ‰æŠŠå¥æŸ„è®°å…¥é¡µç­¾ï¼ˆå…³é—­é¡µç­¾æ—¶æ®æ­¤ç»“æŸè¿›ç¨‹ï¼‰ }
   if SetParentForm(hEXEFormHandle, RzTab) then
   begin
     RzTab.DisabledIndex := hEXEFormHandle;
     Application.MainForm.OnResize(nil);
   end;
 
-  { »Ö¸´¹â±êÎ»ÖÃ }
+  { æ¢å¤å…‰æ ‡ä½ç½® }
   if Application.MainForm.Hint.Contains(';') then
   begin
     var X := StrToIntDef(Application.MainForm.Hint.Split([';'])[0], 0);
@@ -292,7 +292,7 @@ begin
   end;
 end;
 
-{ ´´½¨ EXE Form }
+{ åˆ›å»º EXE Form }
 procedure CreateEXEForm(const strFileName: string);
 var
   si: TStartupInfo;
@@ -300,17 +300,17 @@ var
 begin
   ClearRegeditView;
 
-  { ±£´æµ±Ç°¹â±êÎ»ÖÃ£»ÓĞµÄ³ÌĞò»áĞŞ¸Ä¹â±êÎ»ÖÃ }
+  { ä¿å­˜å½“å‰å…‰æ ‡ä½ç½®ï¼›æœ‰çš„ç¨‹åºä¼šä¿®æ”¹å…‰æ ‡ä½ç½® }
   var pt := Mouse.CursorPos;
   Application.MainForm.Hint := Format('%d;%d', [pt.X, pt.Y]);
 
-  { ¼ÇÏÂ¿ªÊ¼µÈ´ıµÄÊ±¿Ì£¬FindExeFormCreate ÓÃËüÅĞ¶ÏÊ²Ã´Ê±ºò¸Ã·ÅÆú }
+  { è®°ä¸‹å¼€å§‹ç­‰å¾…çš„æ—¶åˆ»ï¼ŒFindExeFormCreate ç”¨å®ƒåˆ¤æ–­ä»€ä¹ˆæ—¶å€™è¯¥æ”¾å¼ƒ }
   MarkExeWait(GetActiveTabSheet.Handle);
 
-  { ²éÕÒ EXE µÄÖ÷´°ÌåÊÇ·ñ³É¹¦´´½¨¡£¼ä¸ôÈ¡ 20ms£ºÒ»ÊÇËõ¶Ì¡°µãÏÂÈ¥¡±µ½¡°Ç¶½øÒ³Ç©¡±µÄ¿Õ°×£¬¶şÊÇÓĞĞ©³ÌĞò£¨×¢²á±í±à¼­Æ÷£©´´½¨´°¿ÚÊ±¾Í×Ô¼ºÏÔÊ¾£¬ÕÒµÃÔ½¿ì£¬Â¶ÔÚÆÁÄ»ÉÏµÄÊ±¼äÔ½¶Ì }
+  { æŸ¥æ‰¾ EXE çš„ä¸»çª—ä½“æ˜¯å¦æˆåŠŸåˆ›å»ºã€‚é—´éš”å– 20msï¼šä¸€æ˜¯ç¼©çŸ­â€œç‚¹ä¸‹å»â€åˆ°â€œåµŒè¿›é¡µç­¾â€çš„ç©ºç™½ï¼ŒäºŒæ˜¯æœ‰äº›ç¨‹åºï¼ˆæ³¨å†Œè¡¨ç¼–è¾‘å™¨ï¼‰åˆ›å»ºçª—å£æ—¶å°±è‡ªå·±æ˜¾ç¤ºï¼Œæ‰¾å¾—è¶Šå¿«ï¼Œéœ²åœ¨å±å¹•ä¸Šçš„æ—¶é—´è¶ŠçŸ­ }
   SetTimer(Application.MainForm.Handle, GetActiveTabSheet.Handle, 20, @FindExeFormCreate);
 
-  { ´´½¨ EXE ½ø³Ì£¬²¢Òş²Ø´°Ìå }
+  { åˆ›å»º EXE è¿›ç¨‹ï¼Œå¹¶éšè—çª—ä½“ }
   ZeroMemory(@si, SizeOf(si));
   si.cb          := SizeOf(TStartupInfo);
   si.dwFlags     := STARTF_USESHOWWINDOW + STARTF_USEPOSITION + STARTF_USESIZE;
@@ -319,7 +319,7 @@ begin
   si.dwY         := 0;
   si.dwXSize     := 800;
   si.dwYSize     := 600;
-  { ÓÃ¹ÒÆğ·½Ê½´´½¨£º½ø³ÌÏÈ²»ÅÜ£¬ÎÒÃÇ³ÃÕâ¶ÎÊ±¼ä°Ñ´°¿ÚÊØÎÀ×°ºÃ£¬ÔÙÈÃËüÅÜÆğÀ´¡£ÕâÑùËüµÄ´°¿Ú´Ó¡°´´½¨¡±µÄÄÇÒ»¿ÌÆğ¾ÍÔÚÎÒÃÇµÄÊÓÒ°ÄÚ£¬²»»á³öÏÖÏÈÏÔÊ¾ºó±»×¥µÄ»­Ãæ }
+  { ç”¨æŒ‚èµ·æ–¹å¼åˆ›å»ºï¼šè¿›ç¨‹å…ˆä¸è·‘ï¼Œæˆ‘ä»¬è¶è¿™æ®µæ—¶é—´æŠŠçª—å£å®ˆå«è£…å¥½ï¼Œå†è®©å®ƒè·‘èµ·æ¥ã€‚è¿™æ ·å®ƒçš„çª—å£ä»â€œåˆ›å»ºâ€çš„é‚£ä¸€åˆ»èµ·å°±åœ¨æˆ‘ä»¬çš„è§†é‡å†…ï¼Œä¸ä¼šå‡ºç°å…ˆæ˜¾ç¤ºåè¢«æŠ“çš„ç”»é¢ }
   if CreateProcess(nil, PChar(strFileName), nil, nil, False, CREATE_SUSPENDED, nil, nil, si, pi) then
   begin
     InstallExeGuard(GetActiveTabSheet.Handle, pi.dwProcessId);
@@ -335,20 +335,19 @@ begin
   end;
  end;
 
-{ Ïú»Ù EXE Form }
-procedure FreeEXEForm();
+{ é”€æ¯ EXE Form }
+procedure FreeEXEForm(APage: TTabPage);
 begin
-  var RzTab := GetActiveTabSheet;
-  if RzTab = nil then Exit;
-  if RzTab.DisabledIndex = -1 then Exit;
+  if APage = nil then Exit;
+  if APage.DisabledIndex = -1 then Exit;
 
-  { Ïú»Ù¿ÉÄÜ´æÔÚµÄ¼ÆÊ±Æ÷£¬²¢ÇåµôµÈ´ı¼ÇÂ¼Óë´°¿ÚÊØÎÀ }
-  KillTimer(Application.MainForm.Handle, RzTab.Handle);
-  ClearExeWait(RzTab.Handle);
-  ClearExeGuard(RzTab.Handle);
+  { é”€æ¯å¯èƒ½å­˜åœ¨çš„è®¡æ—¶å™¨ï¼Œå¹¶æ¸…æ‰ç­‰å¾…è®°å½•ä¸çª—å£å®ˆå« }
+  KillTimer(Application.MainForm.Handle, APage.Handle);
+  ClearExeWait(APage.Handle);
+  ClearExeGuard(APage.Handle);
 
-  { ¹Ø±Õ´°Ìå }
-  PostMessage(RzTab.DisabledIndex, WM_SYSCOMMAND, SC_CLOSE, 0);
+  { å…³é—­çª—ä½“ }
+  PostMessage(APage.DisabledIndex, WM_SYSCOMMAND, SC_CLOSE, 0);
 end;
 
 end.

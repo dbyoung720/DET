@@ -128,6 +128,8 @@ type
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
     procedure tmrTimeTimer(Sender: TObject);
     procedure pgModuleCloseTab(Sender: TObject; ATab: TTabViewTab; var ACanClose: Boolean);
+    procedure pgModuleTabFloat(Sender: TObject; ATab: TTabViewTab; var AAllow: Boolean);
+    procedure pgModuleTabDockBack(Sender: TObject);
     procedure mniShowClick(Sender: TObject);
     procedure mniExitClick(Sender: TObject);
     procedure tvModuleDblClick(Sender: TObject);
@@ -195,6 +197,8 @@ type
     procedure CreateDllForm(const strModuleInfo : string);
   	{ 销毁 DLL 窗体模块 }
     procedure FreeDllForm;
+    { 销毁指定页签上的 DLL 窗体模块 }
+    procedure FreeDllFormOf(APage: TTabPage);
     procedure ModuleMenuItemOnClick(Sender: TObject);
     { 程序退出时，销毁所有的 DLL 模块 }
     procedure FreeAllDllForm;
@@ -713,24 +717,35 @@ begin
     DelayTime(100);      // 等待页签切换完成
     FreeDllForm;         // 销毁激活页面 DLL Form 模块
   end;
+
+  { 已拖出为独立窗体的模块同样要销毁 }
+  for var I := 0 to pgModule.FloatingCount - 1 do FreeDllFormOf(pgModule.FloatingPage(I));
+
+  { 关闭所有浮动窗体，页面放回主界面（随后随主窗体一起销毁） }
+  pgModule.CloseAllFloating;
 end;
 
 { 销毁 DLL 窗体模块 }
 procedure TfrmMain.FreeDllForm;
 begin
-  var LPage := ActivePage;
-  if LPage = nil then Exit;
-  var strInfo := LPage.Hint;
+  FreeDllFormOf(ActivePage);
+end;
+
+{ 销毁指定页签上的 DLL 窗体模块 }
+procedure TfrmMain.FreeDllFormOf(APage: TTabPage);
+begin
+  if APage = nil then Exit;
+  var strInfo := APage.Hint;
   if Trim(strInfo).IsEmpty then Exit;
   if tvModule.Selected = nil then Exit;
   
   FLogger.Log('销毁模块：' + tvModule.Selected.Text + '(' + strInfo.Split([';'])[0] + ')'); 
   var lsDll := TLangStyle(StrToInt(strInfo.Split([';'])[1]));
   case lsDll of
-    lsDelphi: FreeDelphiFormDll;
-    lsEXE   : FreeEXEForm;
-    lsVCDLG : FreeVcDlgFormDll;
-    lsQT    : FreeVcDlgFormDll;
+    lsDelphi: FreeDelphiFormDll(APage);
+    lsEXE   : FreeEXEForm(APage);
+    lsVCDLG : FreeVcDlgFormDll(APage);
+    lsQT    : FreeVcDlgFormDll(APage);
     lsVCMFC : ;
   end;
 end;
@@ -742,10 +757,16 @@ end;
 
 procedure TfrmMain.pgModuleChange(Sender: TObject);
 begin
+  { 页签全部拖出为独立窗体时，主界面显示欢迎页 }
+  if pgModule.ActiveTab = nil then
+  begin
+    ShowWelcomePage;
+    Exit;
+  end;
+
   ShowActiveTabPage;
   OnResize(nil);
 
-  if pgModule.ActiveTab = nil then Exit;
   var iTag := pgModule.ActiveTab.Tag;
   if iTag < c_iMinModuleIndex then Exit;
   for var I := 0 to tvModule.Items.Count - 1 do
@@ -893,6 +914,20 @@ begin
   TThread.ForceQueue(nil, procedure begin AfterTabFree; end);
 end;
 
+{ 页签被拖出为独立窗体之前询问：参数配置页签不允许拖出 }
+procedure TfrmMain.pgModuleTabFloat(Sender: TObject; ATab: TTabViewTab; var AAllow: Boolean);
+begin
+  if ATab.Control = pnlConfig then AAllow := False;
+end;
+
+{ 独立窗体关闭、页签回嵌之后：主窗体已重新显示，收起托盘图标 }
+procedure TfrmMain.pgModuleTabDockBack(Sender: TObject);
+begin
+  if trycnModule.Visible then trycnModule.Visible := False;
+  { 回到主窗体时，若左侧模块列表没有折叠则先折叠起来 }
+  if FModuleExpanded then btnExpandClick(nil);
+end;
+
 {检查 DLL 窗体模块是否已经创建了 }
 function TfrmMain.CheckExistModule(const strModuleInfo: string): Boolean;
 begin
@@ -904,6 +939,15 @@ begin
        Result := True;
        ActivateTabIndex(I);
     end;
+  end;
+  if Result then Exit;
+
+  { 模块可能已拖出为独立窗体：把它提到最前 }
+  var LFloatPage := pgModule.FindFloatingPage(strModuleInfo);
+  if LFloatPage <> nil then
+  begin
+    pgModule.ActivateFloating(LFloatPage);
+    Result := True;
   end;
 end;
 

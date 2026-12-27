@@ -1,14 +1,14 @@
-unit uDllVCDLG;
+ï»¿unit uDllVCDLG;
 
 interface
 
-uses Winapi.Windows, Winapi.Messages, System.Classes, System.SysUtils, System.IOUtils, Vcl.Forms, Vcl.Controls, Vcl.ExtCtrls, uCommon;
+uses Winapi.Windows, Winapi.Messages, System.Classes, System.SysUtils, System.IOUtils, Vcl.Forms, Vcl.Controls, Vcl.ExtCtrls, uCommon, uTabView;
 
-{ ´´½¨ VC DLG DLL ´°Ìå }
+{ åˆ›å»º VC DLG DLL çª—ä½“ }
 procedure CreateVCDLGDllForm(const strDllFileName: string);
 
-{ Ïú»Ù VC DLG DLL ´°Ìå }
-procedure FreeVcDlgFormDll;
+{ é”€æ¯ VC DLG DLL çª—ä½“ï¼›APage ä¸ºæ¨¡å—æ‰€åœ¨çš„é¡µç­¾å†…å®¹å®¹å™¨ }
+procedure FreeVcDlgFormDll(APage: TTabPage);
 
 implementation
 
@@ -41,7 +41,7 @@ begin
   end;
 end;
 
-{ ²éÕÒ VC DLG DLL µÄÖ÷´°ÌåÊÇ·ñ³É¹¦´´½¨ }
+{ æŸ¥æ‰¾ VC DLG DLL çš„ä¸»çª—ä½“æ˜¯å¦æˆåŠŸåˆ›å»º }
 procedure FindVcDlgDllFormCreate(hWnd: THandle; uMsg: UINT; idEvent: UINT_PTR; dwTime: DWORD); stdcall;
 begin
   var rzTab := FindTabSheetByHandle(THandle(idEvent));
@@ -51,10 +51,10 @@ begin
   var hVCDLGDllForm := FindWindow('TfrmVCD', PChar(rzTab.Hint.Split([';'])[2]));
   if hVCDLGDllForm = 0 then Exit;
 
-  { ¹Ø±Õ¶¨Ê±Æ÷ }
+  { å…³é—­å®šæ—¶å™¨ }
   KillTimer(Application.MainForm.Handle, idEvent);
 
-  rzTab.DisabledIndex := hVCDLGDllForm; // ´°Ìå¾ä±ú
+  rzTab.DisabledIndex := hVCDLGDllForm; // çª—ä½“å¥æŸ„
   SetParentWithoutChangingPosition(hVCDLGDllForm, rzTab.Handle);
 end;
 
@@ -64,7 +64,7 @@ var
   pi : TProcessInformation;
   rct: TRect;
 begin
-  { ²éÕÒ VC DLG DLL µÄÖ÷´°ÌåÊÇ·ñ³É¹¦´´½¨ }
+  { æŸ¥æ‰¾ VC DLG DLL çš„ä¸»çª—ä½“æ˜¯å¦æˆåŠŸåˆ›å»º }
   var rzTab := GetActiveTabSheet;
   SetTimer(Application.MainForm.Handle, rzTab.Handle, 100, @FindVcDlgDllFormCreate);
 
@@ -89,17 +89,16 @@ begin
   rzTab.ImageIndex := SetTabSheetExeIcon(strDllFileName, rzTab);
 end;
 
-procedure FreeVcDlgFormDll;
+procedure FreeVcDlgFormDll(APage: TTabPage);
 begin
-  var rzTab := GetActiveTabSheet;
-  if rzTab = nil then Exit;
-  if rzTab.DisabledIndex = -1 then Exit;
-  
-  { Ïú»Ù¿ÉÄÜ´æÔÚµÄ¼ÆÊ±Æ÷ }
-  KillTimer(Application.MainForm.Handle, rzTab.Handle);
+  if APage = nil then Exit;
+  if APage.DisabledIndex = -1 then Exit;
 
-  { ¹Ø±Õ´°Ìå }
-  PostMessage(rzTab.DisabledIndex, WM_SYSCOMMAND, SC_CLOSE, 0);
+  { é”€æ¯å¯èƒ½å­˜åœ¨çš„è®¡æ—¶å™¨ }
+  KillTimer(Application.MainForm.Handle, APage.Handle);
+
+  { å…³é—­çª—ä½“ }
+  PostMessage(APage.DisabledIndex, WM_SYSCOMMAND, SC_CLOSE, 0);
 end;
 
 end.

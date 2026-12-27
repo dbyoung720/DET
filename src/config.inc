@@ -183,7 +183,7 @@ procedure TfrmMain.rzpgcntrlConfigPageChange(Sender: TObject);
 begin
   if (rzpgcntrlConfig.ActivePage = rztbshtModuleConfig) then
   begin
-    if ModuleTabCount > 0 then
+    if (ModuleTabCount + pgModule.FloatingCount) > 0 then
     begin
       MyMSG(Handle, LangGet('Common.CloseModulesFirst', '修改模块信息，请先关闭所有正在运行的模块'));
       Exit;
