@@ -81,13 +81,8 @@ type
     property Name: RawUTF8 read FName write FName;
   end;
 
-//function Get7zipPath: PChar; stdcall; external 'det.exe';
-
 procedure TfrmChina.FormCreate(Sender: TObject);
-//var
-//  str7zDllFile: string;
 begin
-//  str7zDllFile := string(Get7zipPath);
   ConnectedDataBase();
 end;
 
