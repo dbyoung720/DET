@@ -1,99 +1,110 @@
-unit uCommon;
+ï»¿unit uCommon;
 
 interface
 
 uses
-  Winapi.Windows, Winapi.Messages, Winapi.ShellAPI, System.Win.Registry, System.IniFiles, System.IOUtils, System.SysUtils, System.Types, System.Classes,
+  Winapi.Windows, Winapi.Messages, Winapi.ShellAPI, System.Win.Registry, System.IniFiles, System.IOUtils, System.SysUtils, System.Types, System.Classes, System.Math,
   Vcl.VirtualImageList, Vcl.ImageCollection, Vcl.Graphics, Vcl.Forms, Vcl.ComCtrls, Vcl.Menus, Vcl.Controls, Vcl.ExtCtrls,
   uProcessAPI, CnAES, JNI, uTabView, uLogger;
 
 const
-  c_strTitle                      = 'ÈÊ½Ü¿Æ¼¼ĞÅÏ¢¹ÜÀíÏµÍ³ v4.0';
+  c_strTitle                      = 'ä»æ°ç§‘æŠ€ä¿¡æ¯ç®¡ç†ç³»ç»Ÿ v4.0';
   c_strPlugins                    = 'plugins\';
   c_strDllExportFuncName          = 'db_ShowDllForm_Plugins';
-  c_strTip                        = 'ÏµÍ³ÓÑÇéÌáÊ¾£º';
+  c_strTip                        = 'ç³»ç»Ÿå‹æƒ…æç¤ºï¼š';
   c_clrBackgroudColor             = $002B2B2B;// $003C3C3C;
   c_iMinModuleIndex               = 1000;
   WM_FREEALLDLLFORM               = WM_USER + $1000;
   c_strSE_DEBUG_NAME              = 'SeDebugPrivilege';
   c_strAESKey                     = 'dbyoung@sina.com';
-  c_strExpandHint                 = '½«Ä£¿éÁĞ±íÕÛµş';
-  c_strCollapHint                 = 'Õ¹¿ªÄ£¿éÁĞ±í(µã»÷Êó±êÓÒ¼ü£¬µ¯³öÄ£¿é²Ëµ¥)';
+  c_strExpandHint                 = 'å°†æ¨¡å—åˆ—è¡¨æŠ˜å ';
+  c_strCollapHint                 = 'å±•å¼€æ¨¡å—åˆ—è¡¨(ç‚¹å‡»é¼ æ ‡å³é”®ï¼Œå¼¹å‡ºæ¨¡å—èœå•)';
   c_intModuleMaxWidth             = 400;
   c_intModuleMinWidth             = 50;
-  c_intCaptionButtonsWidth        = 138;   { 96 DPI ÏÂÏµÍ³Èı¸ö±êÌâÀ¸°´Å¥µÄ×Ü¿í¶È£¬È¡²»µ½ DWM ÖµÊ±Ê¹ÓÃ }
-  c_intTitleBarButtonWidth        = 46;    { ±êÌâÀ¸×Ô¶¨Òå°´Å¥¿í¶È£¬Óë uMain.dfm Ò»ÖÂ }
-  c_intTitleBarMarginGap          = 4;     { Ò³Ç©ÌõÓë×Ô¶¨Òå°´Å¥Ö®¼äµÄ¼äÏ¶ }
-  c_intTabWidth                   = 200;   { RzTabs Ò³Ç©¿í¶È£¬uMain.dfm ÖĞ 96 DPI µÄÉè¼ÆÖµ }
-  c_intTabHeightConfig            = 40;    { rzpgcntrlConfig µÄÒ³Ç©¸ß¶ÈÉè¼ÆÖµ }
-  c_intTabHeightDataBase          = 42;    { rzpgcntrlDataBaseConfig µÄÒ³Ç©¸ß¶ÈÉè¼ÆÖµ }
-  c_intTabHeightModuleSort        = 41;    { rzpgcntrlModuleSortAndExeManager µÄÒ³Ç©¸ß¶ÈÉè¼ÆÖµ }
+  cAnimDurationDefault            = 220;   { ç•Œé¢å±•å¼€ / æŠ˜å åŠ¨ç”»é»˜è®¤æ—¶é•¿ï¼ˆæ¯«ç§’ï¼‰ }
+  c_intCaptionButtonsWidth        = 138;   { 96 DPI ä¸‹ç³»ç»Ÿä¸‰ä¸ªæ ‡é¢˜æ æŒ‰é’®çš„æ€»å®½åº¦ï¼Œå–ä¸åˆ° DWM å€¼æ—¶ä½¿ç”¨ }
+  c_intTitleBarButtonWidth        = 46;    { æ ‡é¢˜æ è‡ªå®šä¹‰æŒ‰é’®å®½åº¦ï¼Œä¸ uMain.dfm ä¸€è‡´ }
+  c_intTitleBarMarginGap          = 4;     { é¡µç­¾æ¡ä¸è‡ªå®šä¹‰æŒ‰é’®ä¹‹é—´çš„é—´éš™ }
+  c_intTabWidth                   = 200;   { RzTabs é¡µç­¾å®½åº¦ï¼ŒuMain.dfm ä¸­ 96 DPI çš„è®¾è®¡å€¼ }
+  c_intTabHeightConfig            = 40;    { rzpgcntrlConfig çš„é¡µç­¾é«˜åº¦è®¾è®¡å€¼ }
+  c_intTabHeightDataBase          = 42;    { rzpgcntrlDataBaseConfig çš„é¡µç­¾é«˜åº¦è®¾è®¡å€¼ }
+  c_intTabHeightModuleSort        = 41;    { rzpgcntrlModuleSortAndExeManager çš„é¡µç­¾é«˜åº¦è®¾è®¡å€¼ }
 
-{ ´Ó DLL ¼ÓÔØº¯Êı£¬½øĞĞÓÃ»§µÇÂ¼Ğ£Ñé }
+{ ä» DLL åŠ è½½å‡½æ•°ï¼Œè¿›è¡Œç”¨æˆ·ç™»å½•æ ¡éªŒ }
 function CheckLogin(const strName, strPass: string): Boolean;
 
-{ ¼ò»¯µÄ MessageBox ÌáÊ¾¿ò }
+{ ç®€åŒ–çš„ MessageBox æç¤ºæ¡† }
 procedure MyMSG(hWnd : THandle; const strTip: string);
 
-{ ÑÓÊ±º¯Êı }
+{ å»¶æ—¶å‡½æ•° }
 procedure DelayTime(const intTime: Cardinal);
 
-{ ±êÌâÀ¸ÎÄ±¾ }
+{ æ ‡é¢˜æ æ–‡æœ¬ }
 function GetTitleText: string;
 
-{ µ±Ç°Ê±¼ä }
+{ å½“å‰æ—¶é—´ }
 function GetCurrentTime: string;
 
-{ ¼ÓÔØÄ£¿éÁĞ±íµ½Ê÷ĞÎ¿Ø¼şÖĞ }
+{ åŠ è½½æ¨¡å—åˆ—è¡¨åˆ°æ ‘å½¢æ§ä»¶ä¸­ }
 procedure LoadModuleList(tvModule: TTreeView);
 
-{ ¸øÒ³Ç©ÉèÖÃÍ¼±ê }
+{ ç»™é¡µç­¾è®¾ç½®å›¾æ ‡ }
 function SetTabSheetExeIcon(const strFileName: string; rzTab: TTabPage) : Integer;
 
-{ ²éÑ¯Ö÷´°ÌåÖĞµ±Ç°¼¤»îµÄÒ³Ç© }
+{ æŸ¥è¯¢ä¸»çª—ä½“ä¸­å½“å‰æ¿€æ´»çš„é¡µç­¾ }
 function GetActiveTabSheet: TTabPage;
 
 function FindTabSheetByHandle(const hTab: THandle): TTabPage;
 
-{ Ä£Äâ DOS ÃüÁîĞĞµÄ where ¹¦ÄÜ }
+{ æ¨¡æ‹Ÿ DOS å‘½ä»¤è¡Œçš„ where åŠŸèƒ½ }
 function WhereIs(const strFileName: string): string;
 
 function NTSetPrivilege(sPrivilege: AnsiString; bEnabled: Boolean): Boolean;
 
-{ É¾³ı×¢²á±í±à¼­Æ÷¼ÇÒäµÄÎ»ÖÃ }
+{ åˆ é™¤æ³¨å†Œè¡¨ç¼–è¾‘å™¨è®°å¿†çš„ä½ç½® }
 procedure ClearRegeditView;
 
-{ ¼ÓÔØÄ£¿éÁĞ±íµ½µ¯³öÊ½²Ëµ¥ÖĞ }
+{ åŠ è½½æ¨¡å—åˆ—è¡¨åˆ°å¼¹å‡ºå¼èœå•ä¸­ }
 procedure LoadModuleToPopMenu(tv: TTreeView; pm: TPopupMenu; MenuItemClick: TNotifyEvent);
 
-{ ¼ÓÃÜ×Ö·û´® }
+{ åŠ å¯†å­—ç¬¦ä¸² }
 function EncryptString(const strTemp, strKey: string): String;
 
-{ ½âÃÜ×Ö·û´® }
+{ è§£å¯†å­—ç¬¦ä¸² }
 function DecryptString(const strTemp, strKey: string): String;
 
-{ ¼ì²é DLL ÖĞÊÇ·ñÓĞÖ¸¶¨µÄµ¼³öº¯Êı }
+{ æ£€æŸ¥ DLL ä¸­æ˜¯å¦æœ‰æŒ‡å®šçš„å¯¼å‡ºå‡½æ•° }
 function CheckDllExportFunc(const strDllFileName: string; var ls: TStringList; const strExportFuncName: string = ''): Boolean;
 
 procedure CopyTreeView(Source, Dest: TTreeView);
 
-{ ×ÓÀà»Øµ÷º¯Êı; À¹½Ø Alt + F4 ¹Ø±Õ´°Ìå }
+{ å­ç±»å›è°ƒå‡½æ•°; æ‹¦æˆª Alt + F4 å…³é—­çª—ä½“ }
 function PluginFormWndProc(hWnd: HWND; Msg: UINT; wParam: WPARAM; lParam: LPARAM): LRESULT; stdcall;
 
-{ ½« EXE Ö÷´°Ìå·ÅÖÃµ½ Tab Dll ´°¿ÚÖĞ£»³É¹¦Ç¶Èë·µ»Ø True }
+{ å°† EXE ä¸»çª—ä½“æ”¾ç½®åˆ° Tab Dll çª—å£ä¸­ï¼›æˆåŠŸåµŒå…¥è¿”å› True }
 function SetParentForm(const hWnd: THandle; RzTab: TTabPage): Boolean;
 
-{ Í¨¹ı PID »ñÈ¡½ø³ÌÃû³Æ }
+{ é€šè¿‡ PID è·å–è¿›ç¨‹åç§° }
 function GetProcessName(dwProcessID: LongInt; bFullPath: Bool): String;
+
+type
+  { ç•Œé¢åŠ¨ç”»ç¼“åŠ¨ç±»å‹ }
+  TAnimEasing = (aeLinear, aeEaseOutQuad, aeEaseOutCubic, aeEaseInOutQuad, aeEaseInOutCubic);
+
+{ æŒ‰ç¼“åŠ¨ç±»å‹å°† 0..1 çš„è¿›åº¦æ˜ å°„ä¸º 0..1 çš„æ’å€¼ç³»æ•° }
+function EaseValue(const AEasing: TAnimEasing; const AProgress: Double): Double;
+
+{ æŒ‰ç¼“åŠ¨ç±»å‹åœ¨èµ·æ­¢å€¼ä¹‹é—´æ’å€¼ }
+function EaseInt(const AFrom, ATo: Integer; const AEasing: TAnimEasing; const AProgress: Double): Integer;
 
 const
   LOAD_LIBRARY_SEARCH_USER_DIRS   = $0400;
   LOAD_LIBRARY_SEARCH_SYSTEM32    = $0800;
   LOAD_LIBRARY_SEARCH_DEFAULT_DIRS= $1000;
 
-function SetDefaultDllDirectories(DirectoryFlags: DWORD): BOOL; stdcall; external kernel32; // ÉèÖÃÄ¬ÈÏËÑË÷ĞĞÎª
-function AddDllDirectory(const NewDirectory: LPCWSTR): Pointer; stdcall; external kernel32; // ½«Ä¿Â¼Ìí¼Óµ½½ø³ÌµÄ DLL ËÑË÷Â·¾¶
-function RemoveDllDirectory(Cookie: Pointer): BOOL;             stdcall; external kernel32; // ÒÆ³ıÖ®Ç°Ìí¼ÓµÄÄ¿Â¼£¨Ê¹ÓÃ AddDllDirectory ·µ»ØµÄ Cookie£©
+function SetDefaultDllDirectories(DirectoryFlags: DWORD): BOOL; stdcall; external kernel32; // è®¾ç½®é»˜è®¤æœç´¢è¡Œä¸º
+function AddDllDirectory(const NewDirectory: LPCWSTR): Pointer; stdcall; external kernel32; // å°†ç›®å½•æ·»åŠ åˆ°è¿›ç¨‹çš„ DLL æœç´¢è·¯å¾„
+function RemoveDllDirectory(Cookie: Pointer): BOOL;             stdcall; external kernel32; // ç§»é™¤ä¹‹å‰æ·»åŠ çš„ç›®å½•ï¼ˆä½¿ç”¨ AddDllDirectory è¿”å›çš„ Cookieï¼‰
 
 type
   TLangStyle                     = (lsDelphi, lsVCDLG, lsVCMFC, lsQT, lsEXE);                                                                                                      //
@@ -102,7 +113,28 @@ type
 
 implementation
 
-{ ´Ó DLL ¼ÓÔØº¯Êı£¬½øĞĞÓÃ»§µÇÂ¼Ğ£Ñé }
+{ æŒ‰ç¼“åŠ¨ç±»å‹å°† 0..1 çš„è¿›åº¦æ˜ å°„ä¸º 0..1 çš„æ’å€¼ç³»æ•° }
+function EaseValue(const AEasing: TAnimEasing; const AProgress: Double): Double;
+begin
+  var X := EnsureRange(AProgress, 0.0, 1.0);
+  case AEasing of
+    aeLinear:         Result := X;
+    aeEaseOutQuad:    Result := 1 - Sqr(1 - X);
+    aeEaseOutCubic:   Result := 1 - Power(1 - X, 3);
+    aeEaseInOutQuad:  Result := IfThen(X < 0.5, 2 * Sqr(X), 1 - Power(-2 * X + 2, 2) / 2);
+    aeEaseInOutCubic: Result := IfThen(X < 0.5, 4 * Sqr(X) * X, 1 - Power(-2 * X + 2, 3) / 2);
+  else
+    Result := X;
+  end;
+end;
+
+{ æŒ‰ç¼“åŠ¨ç±»å‹åœ¨èµ·æ­¢å€¼ä¹‹é—´æ’å€¼ }
+function EaseInt(const AFrom, ATo: Integer; const AEasing: TAnimEasing; const AProgress: Double): Integer;
+begin
+  Result := Round(AFrom + (ATo - AFrom) * EaseValue(AEasing, AProgress));
+end;
+
+{ ä» DLL åŠ è½½å‡½æ•°ï¼Œè¿›è¡Œç”¨æˆ·ç™»å½•æ ¡éªŒ }
 function CheckLogin(const strName, strPass: string): Boolean;
 type
   TDLLCheck = function(const Name, Pass: PChar): Boolean; stdcall;
@@ -136,13 +168,13 @@ begin
   end;
 end;
 
-{ ¼ò»¯µÄ MessageBox ÌáÊ¾¿ò }
+{ ç®€åŒ–çš„ MessageBox æç¤ºæ¡† }
 procedure MyMSG(hWnd : THandle; const strTip: string);
 begin
   MessageBox(hWnd, PChar(strTip), c_strTip, MB_OK OR MB_ICONINFORMATION);
 end;
 
-{ ×ÓÀà»Øµ÷º¯Êı; À¹½Ø Alt + F4 ¹Ø±Õ´°Ìå }
+{ å­ç±»å›è°ƒå‡½æ•°; æ‹¦æˆª Alt + F4 å…³é—­çª—ä½“ }
 function PluginFormWndProc(hWnd: HWND; Msg: UINT; wParam: WPARAM; lParam: LPARAM): LRESULT; stdcall;
 begin
   var FOldProc := TFNWndProc(GetWindowLongPtr(hWnd, GWLP_USERDATA));
@@ -157,7 +189,7 @@ begin
   Result := CallWindowProc(FOldProc, hWnd, Msg, wParam, lParam);
 end;
 
-{ ÑÓÊ±º¯Êı }
+{ å»¶æ—¶å‡½æ•° }
 procedure DelayTime(const intTime: Cardinal);
 begin
   var intST := GetTickCount;
@@ -169,9 +201,9 @@ begin
   end;
 end;
 
-{ ½« EXE Ö÷´°Ìå·ÅÖÃµ½ Tab Dll ´°¿ÚÖĞ }
-{ ÑÓºóĞ£ÕıÄÚÇ¶´°ÌåµÄ³ß´ç£¨ÔÚÑÓ³Ù»Øµ÷ÀïÖØĞÂ¶ÁÈ¡Ò³Ç©¿Í»§Çø£¬±ÜÃâÊ¹ÓÃ¹ıÆÚ³ß´ç£© }
-{ ÈÃÄÚÇ¶´°Ìå¾«È·ÆÌÂúÒ³Ç©¿Í»§Çø£»Î»ÖÃÓë³ß´ç±¾À´¾ÍÕıÈ·Ê±Ê²Ã´¶¼²»×ö£¨±ÜÃâÉÁË¸£© }
+{ å°† EXE ä¸»çª—ä½“æ”¾ç½®åˆ° Tab Dll çª—å£ä¸­ }
+{ å»¶åæ ¡æ­£å†…åµŒçª—ä½“çš„å°ºå¯¸ï¼ˆåœ¨å»¶è¿Ÿå›è°ƒé‡Œé‡æ–°è¯»å–é¡µç­¾å®¢æˆ·åŒºï¼Œé¿å…ä½¿ç”¨è¿‡æœŸå°ºå¯¸ï¼‰ }
+{ è®©å†…åµŒçª—ä½“ç²¾ç¡®é“ºæ»¡é¡µç­¾å®¢æˆ·åŒºï¼›ä½ç½®ä¸å°ºå¯¸æœ¬æ¥å°±æ­£ç¡®æ—¶ä»€ä¹ˆéƒ½ä¸åšï¼ˆé¿å…é—ªçƒï¼‰ }
 procedure FitEmbeddedForm(const hWnd, hPage: THandle);
 var
   rtPage, rtWnd: TRect;
@@ -179,11 +211,11 @@ var
 begin
   if (not IsWindow(hWnd)) or (not IsWindow(hPage)) then Exit;
 
-  { ×¢Òâ£ºÕâÀà´°¿Ú¼ÈÃ»ÓĞ WS_CHILD Ò²Ã»ÓĞ WS_POPUP£¬GetParent ¶ÔËü·µ»Ø 0£¬
-    ±ØĞëÓÃ GetAncestor(GA_PARENT) ²ÅÄÜÈ¡µ½ÕæÕıµÄ¸¸´°¿Ú }
+  { æ³¨æ„ï¼šè¿™ç±»çª—å£æ—¢æ²¡æœ‰ WS_CHILD ä¹Ÿæ²¡æœ‰ WS_POPUPï¼ŒGetParent å¯¹å®ƒè¿”å› 0ï¼Œ
+    å¿…é¡»ç”¨ GetAncestor(GA_PARENT) æ‰èƒ½å–åˆ°çœŸæ­£çš„çˆ¶çª—å£ }
   if GetAncestor(hWnd, GA_PARENT) <> hPage then Exit;
 
-  { ³ÌĞò°Ñ×Ô¼º×î´ó»¯ÁË£¨·Ç WS_CHILD ´°¿ÚµÄ×î´ó»¯ÊÇÆÌÂúÏÔÊ¾Æ÷£©£¬ÏÈ»¹Ô­£¬ÏÂÒ»ÂÖÔÙĞ£Õı }
+  { ç¨‹åºæŠŠè‡ªå·±æœ€å¤§åŒ–äº†ï¼ˆé WS_CHILD çª—å£çš„æœ€å¤§åŒ–æ˜¯é“ºæ»¡æ˜¾ç¤ºå™¨ï¼‰ï¼Œå…ˆè¿˜åŸï¼Œä¸‹ä¸€è½®å†æ ¡æ­£ }
   if IsZoomed(hWnd) then
   begin
     ShowWindow(hWnd, SW_RESTORE);
@@ -196,33 +228,33 @@ begin
   pt := Point(0, 0);
   if not ClientToScreen(hPage, pt) then Exit;
 
-  { ÕâÀà´°¿ÚµÄ SetWindowPos ×ø±êÈÔ°´¸¸´°¿Ú¿Í»§Çø½âÊÍ£¬(0,0) ¾ÍÊÇÒ³Ç©¿Í»§ÇøµÄ×óÉÏ½Ç }
+  { è¿™ç±»çª—å£çš„ SetWindowPos åæ ‡ä»æŒ‰çˆ¶çª—å£å®¢æˆ·åŒºè§£é‡Šï¼Œ(0,0) å°±æ˜¯é¡µç­¾å®¢æˆ·åŒºçš„å·¦ä¸Šè§’ }
   if (rtWnd.Left <> pt.X) or (rtWnd.Top <> pt.Y) or (rtWnd.Right - rtWnd.Left <> rtPage.Width) or (rtWnd.Bottom - rtWnd.Top <> rtPage.Height) then
     SetWindowPos(hWnd, 0, 0, 0, rtPage.Width, rtPage.Height, SWP_NOZORDER or SWP_NOACTIVATE);
 end;
 
-{ ¿´ÃÅ¹·£º²å¼ş×Ô¼ºµÄ¡°Ê×´ÎÏÔÊ¾¡±Âß¼­£¨ÀıÈç MiniPlayer µÄ Position = poScreenCenter£©ÊÇÔÚËü×Ô¼ºµÄ
-  ÏûÏ¢Ñ­»·ÀïÅÜµÄ£¬Ê±Ğò²»¿É¿Ø£¬¿ÉÄÜÍí¼¸Ê®ºÁÃëµ½Ò»Á½Ãë²Å°Ñ´°ÌåÅ²µ½Ëü×Ô¼ºËãµÄ¡°ÆÁÄ»¾ÓÖĞ¡±Î»ÖÃÉÏ£¬
-  ²¢ÇÒ»á°ÑÆÁÄ»×ø±êµ±³ÉÒ³Ç©¿Í»§Çø×ø±êĞ´»ØÈ¥¡£
-  ÕâÀïÓÃÁ½µÀ±£ÏÕ£ºWinEvent ¹³×Ó£¨EVENT_OBJECT_LOCATIONCHANGE£¬1~2ms ÄÚÏìÓ¦£©+ 10ms µÄ¶¨Ê±Æ÷
-  ¶µµ×É¨Ãè£¬±£Ö¤´°¿Ú±»Å²×ßºóÁ¢¿Ì°Ú»ØÀ´£¬À´²»¼°»­µ½ÆÁÄ»ÉÏ¡£
+{ çœ‹é—¨ç‹—ï¼šæ’ä»¶è‡ªå·±çš„â€œé¦–æ¬¡æ˜¾ç¤ºâ€é€»è¾‘ï¼ˆä¾‹å¦‚ MiniPlayer çš„ Position = poScreenCenterï¼‰æ˜¯åœ¨å®ƒè‡ªå·±çš„
+  æ¶ˆæ¯å¾ªç¯é‡Œè·‘çš„ï¼Œæ—¶åºä¸å¯æ§ï¼Œå¯èƒ½æ™šå‡ åæ¯«ç§’åˆ°ä¸€ä¸¤ç§’æ‰æŠŠçª—ä½“æŒªåˆ°å®ƒè‡ªå·±ç®—çš„â€œå±å¹•å±…ä¸­â€ä½ç½®ä¸Šï¼Œ
+  å¹¶ä¸”ä¼šæŠŠå±å¹•åæ ‡å½“æˆé¡µç­¾å®¢æˆ·åŒºåæ ‡å†™å›å»ã€‚
+  è¿™é‡Œç”¨ä¸¤é“ä¿é™©ï¼šWinEvent é’©å­ï¼ˆEVENT_OBJECT_LOCATIONCHANGEï¼Œ1~2ms å†…å“åº”ï¼‰+ 10ms çš„å®šæ—¶å™¨
+  å…œåº•æ‰«æï¼Œä¿è¯çª—å£è¢«æŒªèµ°åç«‹åˆ»æ‘†å›æ¥ï¼Œæ¥ä¸åŠç”»åˆ°å±å¹•ä¸Šã€‚
 
-  ÊµÏÖ·½Ê½ÓÃµ¥Àı TTimer + ¶¨³¤Êı×é£¬¶ø²»ÊÇ TThread.ForceQueue + ÄäÃû·½·¨µİ¹é£º
-  ForceQueue »á°ÑÄäÃû·½·¨µÄ±Õ°ü¼ÇÂ¼£¨±àÒëÆ÷Éú³ÉµÄ XXX$ActRec£©·ÖÅäÔÚ¶ÑÉÏ£¬½ø³ÌÍË³öÊ±Èç¹û
-  ÏûÏ¢¶ÓÁĞÀï»¹Áô×ÅÎ´Ö´ĞĞµÄÏî£¬ÕâĞ©±Õ°ü²»»á±»ÊÍ·Å£¬FastMM ¾Í»á±¨
-  ¡°FixEmbeddedFormLater$ActRec ÄÚ´æĞ¹Â©¡±£»¶øÇÒÔ­À´Ã¿µİ¹éÒ»´Î¾ÍÔÙ·ÖÅäÒ»¸öĞÂµÄ±Õ°ü¡£
-  ¸Ä³É TTimer Ö®ºóÖ»ÔÚµÚÒ»´Î×¢²áÊ±´´½¨Ò»¸ö¶¨Ê±Æ÷¶ÔÏó£¨finalization ÖĞÊÍ·Å£©£¬
-  Ğ£ÕıÄ¿±ê´æÔÚ¶¨³¤Êı×éÀï£¬È«³ÌÃ»ÓĞ¶Ñ·ÖÅä£¬Ò²²»»áÁôÏÂ´ıÖ´ĞĞµÄ¶ÓÁĞÏî }
+  å®ç°æ–¹å¼ç”¨å•ä¾‹ TTimer + å®šé•¿æ•°ç»„ï¼Œè€Œä¸æ˜¯ TThread.ForceQueue + åŒ¿åæ–¹æ³•é€’å½’ï¼š
+  ForceQueue ä¼šæŠŠåŒ¿åæ–¹æ³•çš„é—­åŒ…è®°å½•ï¼ˆç¼–è¯‘å™¨ç”Ÿæˆçš„ XXX$ActRecï¼‰åˆ†é…åœ¨å †ä¸Šï¼Œè¿›ç¨‹é€€å‡ºæ—¶å¦‚æœ
+  æ¶ˆæ¯é˜Ÿåˆ—é‡Œè¿˜ç•™ç€æœªæ‰§è¡Œçš„é¡¹ï¼Œè¿™äº›é—­åŒ…ä¸ä¼šè¢«é‡Šæ”¾ï¼ŒFastMM å°±ä¼šæŠ¥
+  â€œFixEmbeddedFormLater$ActRec å†…å­˜æ³„æ¼â€ï¼›è€Œä¸”åŸæ¥æ¯é€’å½’ä¸€æ¬¡å°±å†åˆ†é…ä¸€ä¸ªæ–°çš„é—­åŒ…ã€‚
+  æ”¹æˆ TTimer ä¹‹ååªåœ¨ç¬¬ä¸€æ¬¡æ³¨å†Œæ—¶åˆ›å»ºä¸€ä¸ªå®šæ—¶å™¨å¯¹è±¡ï¼ˆfinalization ä¸­é‡Šæ”¾ï¼‰ï¼Œ
+  æ ¡æ­£ç›®æ ‡å­˜åœ¨å®šé•¿æ•°ç»„é‡Œï¼Œå…¨ç¨‹æ²¡æœ‰å †åˆ†é…ï¼Œä¹Ÿä¸ä¼šç•™ä¸‹å¾…æ‰§è¡Œçš„é˜Ÿåˆ—é¡¹ }
 type
   TEmbedTarget = record
     hWnd, hPage: THandle;
     ExpireTick : UInt64;
-    hHook      : THandle;   { WinEvent ¹³×Ó£¬³ÌĞòÅ²´°¿ÚÊ±Á¢¿ÌĞ£Õı }
+    hHook      : THandle;   { WinEvent é’©å­ï¼Œç¨‹åºæŒªçª—å£æ—¶ç«‹åˆ»æ ¡æ­£ }
     dwPid      : DWORD;
   end;
 
-  { Ğ£Õı¿´ÃÅ¹·¡£×ö³ÉÀàÊÇÒòÎª TTimer.OnTimer ÊÇ¡°¶ÔÏó·½·¨Ö¸Õë¡±£¬
-    È«¾ÖµÄÆÕÍ¨º¯Êı²»ÄÜÖ±½Ó¸³Öµ¸øËü }
+  { æ ¡æ­£çœ‹é—¨ç‹—ã€‚åšæˆç±»æ˜¯å› ä¸º TTimer.OnTimer æ˜¯â€œå¯¹è±¡æ–¹æ³•æŒ‡é’ˆâ€ï¼Œ
+    å…¨å±€çš„æ™®é€šå‡½æ•°ä¸èƒ½ç›´æ¥èµ‹å€¼ç»™å®ƒ }
   TFitWatcher = class(TObject)
   private
     FTimer: TTimer;
@@ -234,23 +266,23 @@ type
   end;
 
 const
-  c_intFitTimerInterval = 10;   { Ğ£Õı¼ä¸ô¡£10ms ÊÇ WM_TIMER µÄ¼«ÏŞ¸½½ü£¨Êµ¼ÊÔ¼ 15ms£©£¬ÔÙĞ¡Ò²²»»á¸ü¿ì£»ÕæÕı×öµ½¡°¿´²»¼û¡±µÄÊÇÏÂÃæµÄ WinEvent ¹³×Ó }
-  c_intFitTargetMax     = 8;    { Í¬Ê±ĞèÒªĞ£ÕıµÄÄÚÇ¶´°ÌåÉÏÏŞ }
+  c_intFitTimerInterval = 10;   { æ ¡æ­£é—´éš”ã€‚10ms æ˜¯ WM_TIMER çš„æé™é™„è¿‘ï¼ˆå®é™…çº¦ 15msï¼‰ï¼Œå†å°ä¹Ÿä¸ä¼šæ›´å¿«ï¼›çœŸæ­£åšåˆ°â€œçœ‹ä¸è§â€çš„æ˜¯ä¸‹é¢çš„ WinEvent é’©å­ }
+  c_intFitTargetMax     = 8;    { åŒæ—¶éœ€è¦æ ¡æ­£çš„å†…åµŒçª—ä½“ä¸Šé™ }
 
 var
   g_FitTargets: array[0..c_intFitTargetMax - 1] of TEmbedTarget;
   g_FitWatcher: TFitWatcher = nil;
   g_bInLocHook: Boolean = False;
 
-{ ³ÌĞò×Ô¼ºÅ²¶¯´°¿ÚÊ±µÄ»Øµ÷£¨EVENT_OBJECT_LOCATIONCHANGE£©¡£
-  ¶¨Ê±Æ÷×î¿ìÒ²¾Í 10~15ms Ò»´Î£¬¶ø¹³×Ó»Øµ÷ÓÉÏûÏ¢¶ÓÁĞÇı¶¯£¬Í¨³£ 1~2ms ¾Íµ½ ¡ª¡ª ÔÚ»­Ãæ±»ºÏ³É
-  µ½ÆÁÄ»Ö®Ç°¾Í°Ñ´°¿Ú°Ú»ØÒ³Ç©Àï£¬ÓÃ»§¾Í¿´²»¼ûÄÇ´Î¡°´ÓÓÒÏÂÍù×óÉÏÌø¡± }
+{ ç¨‹åºè‡ªå·±æŒªåŠ¨çª—å£æ—¶çš„å›è°ƒï¼ˆEVENT_OBJECT_LOCATIONCHANGEï¼‰ã€‚
+  å®šæ—¶å™¨æœ€å¿«ä¹Ÿå°± 10~15ms ä¸€æ¬¡ï¼Œè€Œé’©å­å›è°ƒç”±æ¶ˆæ¯é˜Ÿåˆ—é©±åŠ¨ï¼Œé€šå¸¸ 1~2ms å°±åˆ° â€”â€” åœ¨ç”»é¢è¢«åˆæˆ
+  åˆ°å±å¹•ä¹‹å‰å°±æŠŠçª—å£æ‘†å›é¡µç­¾é‡Œï¼Œç”¨æˆ·å°±çœ‹ä¸è§é‚£æ¬¡â€œä»å³ä¸‹å¾€å·¦ä¸Šè·³â€ }
 procedure EmbeddedLocHookProc(hWinEventHook: THandle; event: DWORD; hWnd: THandle; idObject, idChild: LongInt; idEventThread, dwmsEventTime: DWORD); stdcall;
 var
   I: Integer;
 begin
   if (event <> EVENT_OBJECT_LOCATIONCHANGE) or (idObject <> OBJID_WINDOW) or (idChild <> CHILDID_SELF) then Exit;
-  if g_bInLocHook then Exit;   { ÎÒÃÇ×Ô¼º SetWindowPos Ò²»á´¥·¢Õâ¸öÊÂ¼ş£¬±ğµİ¹é }
+  if g_bInLocHook then Exit;   { æˆ‘ä»¬è‡ªå·± SetWindowPos ä¹Ÿä¼šè§¦å‘è¿™ä¸ªäº‹ä»¶ï¼Œåˆ«é€’å½’ }
 
   for I := Low(g_FitTargets) to High(g_FitTargets) do
     if (g_FitTargets[I].hWnd = hWnd) and (hWnd <> 0) then
@@ -265,7 +297,7 @@ begin
     end;
 end;
 
-{ Ğ¶µôÄ³¸ö²ÛÎ»µÄ¹³×Ó }
+{ å¸æ‰æŸä¸ªæ§½ä½çš„é’©å­ }
 procedure UnhookFitTarget(const iSlot: Integer);
 begin
   if g_FitTargets[iSlot].hHook <> 0 then
@@ -305,7 +337,7 @@ begin
   inherited;
 end;
 
-{ ¶¨Ê±Æ÷»Øµ÷£ºÖğ¸öĞ£ÕıÈÔÈ»ÓĞĞ§µÄÄÚÇ¶´°Ìå£¬È«²¿µ½ÆÚºóÍ£µô¶¨Ê±Æ÷ }
+{ å®šæ—¶å™¨å›è°ƒï¼šé€ä¸ªæ ¡æ­£ä»ç„¶æœ‰æ•ˆçš„å†…åµŒçª—ä½“ï¼Œå…¨éƒ¨åˆ°æœŸååœæ‰å®šæ—¶å™¨ }
 procedure TFitWatcher.OnTimer(Sender: TObject);
 var
   I, nAlive: Integer;
@@ -315,7 +347,7 @@ begin
   begin
     if g_FitTargets[I].hWnd = 0 then Continue;
 
-    { ´°Ìå»òÒ³Ç©ÒÑ¾­Ïú»Ù£¬»òÕßÒÑ¾­¹ıÁËĞ£ÕıÊ±ÏŞ£¬¾ÍÇåµôÕâ¸ö²ÛÎ» }
+    { çª—ä½“æˆ–é¡µç­¾å·²ç»é”€æ¯ï¼Œæˆ–è€…å·²ç»è¿‡äº†æ ¡æ­£æ—¶é™ï¼Œå°±æ¸…æ‰è¿™ä¸ªæ§½ä½ }
     if (not IsWindow(g_FitTargets[I].hWnd)) or (GetTickCount64 >= g_FitTargets[I].ExpireTick) then
     begin
       UnhookFitTarget(I);
@@ -330,7 +362,7 @@ begin
   if nAlive = 0 then FTimer.Enabled := False;
 end;
 
-{ ×¢²áÒ»¸öĞèÒªÑÓÊ±Ğ£ÕıµÄÄÚÇ¶´°Ìå£»Í¬Ò»¸ö´°ÌåÖØ¸´×¢²áÖ»Ë¢ĞÂÊ±ÏŞ£¬²»Õ¼ĞÂ²ÛÎ» }
+{ æ³¨å†Œä¸€ä¸ªéœ€è¦å»¶æ—¶æ ¡æ­£çš„å†…åµŒçª—ä½“ï¼›åŒä¸€ä¸ªçª—ä½“é‡å¤æ³¨å†Œåªåˆ·æ–°æ—¶é™ï¼Œä¸å æ–°æ§½ä½ }
 procedure TFitWatcher.Track(const hWnd, hPage: THandle; const RemainMs: Integer);
 var
   I, iSlot: Integer;
@@ -353,9 +385,9 @@ begin
         Break;
       end;
 
-  if iSlot < 0 then Exit;  { ²ÛÎ»Âú£¨8 ¸öÒ³Ç©Í¬Ê±Ç¶Èë²Å¿ÉÄÜ£©£¬·ÅÆú¶µµ×Ğ£Õı }
+  if iSlot < 0 then Exit;  { æ§½ä½æ»¡ï¼ˆ8 ä¸ªé¡µç­¾åŒæ—¶åµŒå…¥æ‰å¯èƒ½ï¼‰ï¼Œæ”¾å¼ƒå…œåº•æ ¡æ­£ }
 
-  { »»ÁË´°¿Ú¾Í»»¹³×Ó£»Í¬Ò»¸ö´°¿ÚÖØ¸´µÇ¼ÇÖ»Ë¢ĞÂÊ±ÏŞ }
+  { æ¢äº†çª—å£å°±æ¢é’©å­ï¼›åŒä¸€ä¸ªçª—å£é‡å¤ç™»è®°åªåˆ·æ–°æ—¶é™ }
   if g_FitTargets[iSlot].hWnd <> hWnd then UnhookFitTarget(iSlot);
 
   g_FitTargets[iSlot].hWnd       := hWnd;
@@ -366,14 +398,14 @@ begin
   begin
     g_FitTargets[iSlot].dwPid := 0;
     GetWindowThreadProcessId(hWnd, @g_FitTargets[iSlot].dwPid);
-    { Ö»¼àÌıÕâ¸ö½ø³ÌµÄÊÂ¼ş£¬±ğ°ÑÈ«ÏµÍ³µÄ LOCATIONCHANGE ¶¼ÊÕ½øÀ´ }
+    { åªç›‘å¬è¿™ä¸ªè¿›ç¨‹çš„äº‹ä»¶ï¼Œåˆ«æŠŠå…¨ç³»ç»Ÿçš„ LOCATIONCHANGE éƒ½æ”¶è¿›æ¥ }
     g_FitTargets[iSlot].hHook := SetWinEventHook(EVENT_OBJECT_LOCATIONCHANGE, EVENT_OBJECT_LOCATIONCHANGE, 0, @EmbeddedLocHookProc, g_FitTargets[iSlot].dwPid, 0, WINEVENT_OUTOFCONTEXT);
   end;
 
   FTimer.Enabled := True;
 end;
 
-{ ¶ÔÍâÈë¿Ú£ºµÚÒ»´Îµ÷ÓÃÊ±´´½¨¿´ÃÅ¹·£¨½ø³ÌÄÚÖ»ÓĞÒ»¸öÊµÀı£© }
+{ å¯¹å¤–å…¥å£ï¼šç¬¬ä¸€æ¬¡è°ƒç”¨æ—¶åˆ›å»ºçœ‹é—¨ç‹—ï¼ˆè¿›ç¨‹å†…åªæœ‰ä¸€ä¸ªå®ä¾‹ï¼‰ }
 procedure FixEmbeddedFormLater(const hWnd, hPage: THandle; const RemainMs: Integer);
 begin
   if (hWnd = 0) or (RemainMs <= 0) then Exit;
@@ -382,7 +414,7 @@ begin
   g_FitWatcher.Track(hWnd, hPage, RemainMs);
 end;
 
-{ ½« EXE Ö÷´°Ìå·ÅÖÃµ½ Tab Dll ´°¿ÚÖĞ£»³É¹¦Ç¶Èë·µ»Ø True }
+{ å°† EXE ä¸»çª—ä½“æ”¾ç½®åˆ° Tab Dll çª—å£ä¸­ï¼›æˆåŠŸåµŒå…¥è¿”å› True }
 function SetParentForm(const hWnd: THandle; RzTab: TTabPage): Boolean;
 var
   dwOldStyle, dwOldExStyle: NativeInt;
@@ -393,26 +425,26 @@ begin
   dwOldStyle   := GetWindowLongPtr(hWnd, GWL_STYLE);
   dwOldExStyle := GetWindowLongPtr(hWnd, GWL_EXSTYLE);
 
-  { ÏÈÒÆ³öÆÁÄ»Íâ£¬±ÜÃâ SetParent Ö®Ç°´°ÌåÔÚÆÁÄ»ÉÏÉÁÏÖ¡£
-    ×¢²á±í±à¼­Æ÷ÕâÀà²»Ìı STARTUPINFO Àï SW_HIDE µÄ³ÌĞò£¬´°¿ÚÒ»´´½¨¾Í×Ô¼ºÏÔÊ¾³öÀ´£¬
-    ÕâÒ»Å²¾ÍÊÇËüÎ¨Ò»ĞèÒªµÄ´¦Àí ¡ª¡ª Î»ÖÃÔÚÆÁÄ»Íâ£¬»­Ê²Ã´ÓÃ»§¶¼¿´²»µ½£¬Òò´Ë²»±ØÔÙµ¥¶À SW_HIDE£»
-    ºóÃæÕæÕıÏÔÊ¾ÊÇÔÚÒ³Ç©Àï¡¢¶øÇÒÊÇÔÚÆÁÄ»Íâ°ÑµÚÒ»Ö¡»­ÍêÖ®ºó£¨¼ûÏÂ·½¡°¹Ø¼üÒ»²½¡±£©¡£
-    ±£ÁôÕâÒ»²½µÄÁíÒ»²ãÓÃ´¦£ºSetParent Ê§°ÜÒªÖØÊÔ£¨×î»µ 4¡Á100ms£©£¬Õâ¶Î´°¿ÚÆÚ¿¿Ëü°Ñ´°¿Ú°´ÔÚÆÁÄ»Íâ }
+  { å…ˆç§»å‡ºå±å¹•å¤–ï¼Œé¿å… SetParent ä¹‹å‰çª—ä½“åœ¨å±å¹•ä¸Šé—ªç°ã€‚
+    æ³¨å†Œè¡¨ç¼–è¾‘å™¨è¿™ç±»ä¸å¬ STARTUPINFO é‡Œ SW_HIDE çš„ç¨‹åºï¼Œçª—å£ä¸€åˆ›å»ºå°±è‡ªå·±æ˜¾ç¤ºå‡ºæ¥ï¼Œ
+    è¿™ä¸€æŒªå°±æ˜¯å®ƒå”¯ä¸€éœ€è¦çš„å¤„ç† â€”â€” ä½ç½®åœ¨å±å¹•å¤–ï¼Œç”»ä»€ä¹ˆç”¨æˆ·éƒ½çœ‹ä¸åˆ°ï¼Œå› æ­¤ä¸å¿…å†å•ç‹¬ SW_HIDEï¼›
+    åé¢çœŸæ­£æ˜¾ç¤ºæ˜¯åœ¨é¡µç­¾é‡Œã€è€Œä¸”æ˜¯åœ¨å±å¹•å¤–æŠŠç¬¬ä¸€å¸§ç”»å®Œä¹‹åï¼ˆè§ä¸‹æ–¹â€œå…³é”®ä¸€æ­¥â€ï¼‰ã€‚
+    ä¿ç•™è¿™ä¸€æ­¥çš„å¦ä¸€å±‚ç”¨å¤„ï¼šSetParent å¤±è´¥è¦é‡è¯•ï¼ˆæœ€å 4Ã—100msï¼‰ï¼Œè¿™æ®µçª—å£æœŸé å®ƒæŠŠçª—å£æŒ‰åœ¨å±å¹•å¤– }
   SetWindowPos(hWnd, 0, -32000, -32000, 0, 0,  SWP_NOSIZE or SWP_NOZORDER or SWP_NOACTIVATE);
 
-  { ÄÚÇ¶´°ÌåÒ»ÂÉ×ö³ÉÎŞ±ß¿ò£¬°ÑËüÃÇµ±³É det ×Ô¼ºµÄÒ»¿é½çÃæ£º
-      WS_CAPTION     : ±êÌâÀ¸£¨= WS_BORDER + WS_DLGFRAME£©£¬²»Òª
-      WS_POPUP       : ±ÜÃâ°´µ¯³ö´°¿Ú¶Ô´ı
-      WS_THICKFRAME  : È¥µô¿ÉÍÏ¶¯±ß¿ò£¬ÔÚÒ³Ç©ÀïÊÖ¶¯Ëõ·ÅÃ»ÓĞÒâÒå
-      WS_MINIMIZEBOX : ×îĞ¡»¯»áÈÃ´°¿ÚºÍÒ³Ç©ÍÑ½Ú£¨Ò³Ç©»¹ÔÚ£¬´°¿ÚÃ»ÁË£©
-      WS_MAXIMIZEBOX : ·Ç WS_CHILD ´°¿ÚµÄ"×î´ó»¯"ÊÇÆÌÂúÏÔÊ¾Æ÷£¬»á¸Ç×¡Õû¸ö det
-    ²Ëµ¥À¸²»ÊÜÓ°Ïì£º²Ëµ¥Ìõ¹ÒÔÚ HMENU ÉÏ£¬²»ÒÀÀµ WS_CAPTION£¬È¥µô±êÌâÀ¸ºóÈÔÈ»Õı³£»æÖÆ¡£
-    ÁíÍâ²»ÄÜ¼Ó WS_CHILD£º×Ó´°¿Ú²»ÔÊĞíÓĞ²Ëµ¥À¸£¬¼ÇÊÂ±¾ / »­Í¼ / ×¢²á±í»á±»²Ãµô }
+  { å†…åµŒçª—ä½“ä¸€å¾‹åšæˆæ— è¾¹æ¡†ï¼ŒæŠŠå®ƒä»¬å½“æˆ det è‡ªå·±çš„ä¸€å—ç•Œé¢ï¼š
+      WS_CAPTION     : æ ‡é¢˜æ ï¼ˆ= WS_BORDER + WS_DLGFRAMEï¼‰ï¼Œä¸è¦
+      WS_POPUP       : é¿å…æŒ‰å¼¹å‡ºçª—å£å¯¹å¾…
+      WS_THICKFRAME  : å»æ‰å¯æ‹–åŠ¨è¾¹æ¡†ï¼Œåœ¨é¡µç­¾é‡Œæ‰‹åŠ¨ç¼©æ”¾æ²¡æœ‰æ„ä¹‰
+      WS_MINIMIZEBOX : æœ€å°åŒ–ä¼šè®©çª—å£å’Œé¡µç­¾è„±èŠ‚ï¼ˆé¡µç­¾è¿˜åœ¨ï¼Œçª—å£æ²¡äº†ï¼‰
+      WS_MAXIMIZEBOX : é WS_CHILD çª—å£çš„"æœ€å¤§åŒ–"æ˜¯é“ºæ»¡æ˜¾ç¤ºå™¨ï¼Œä¼šç›–ä½æ•´ä¸ª det
+    èœå•æ ä¸å—å½±å“ï¼šèœå•æ¡æŒ‚åœ¨ HMENU ä¸Šï¼Œä¸ä¾èµ– WS_CAPTIONï¼Œå»æ‰æ ‡é¢˜æ åä»ç„¶æ­£å¸¸ç»˜åˆ¶ã€‚
+    å¦å¤–ä¸èƒ½åŠ  WS_CHILDï¼šå­çª—å£ä¸å…è®¸æœ‰èœå•æ ï¼Œè®°äº‹æœ¬ / ç”»å›¾ / æ³¨å†Œè¡¨ä¼šè¢«è£æ‰ }
   dwNewStyle := (dwOldStyle or WS_VISIBLE or WS_CLIPSIBLINGS or WS_CLIPCHILDREN) and not (WS_POPUP or WS_CAPTION or WS_THICKFRAME or WS_MINIMIZEBOX or WS_MAXIMIZEBOX);
   SetWindowLongPtr(hWnd, GWL_STYLE,   dwNewStyle);
   SetWindowLongPtr(hWnd, GWL_EXSTYLE, $00050000);
 
-  { ¹Òµ½Ò³Ç©´°¿ÚÉÏ£»Ä¿±ê´°¿Ú¿ÉÄÜ»¹Ã»ÓĞ´´½¨Íê³É£¬ÖØÊÔ¼¸´Î }
+  { æŒ‚åˆ°é¡µç­¾çª—å£ä¸Šï¼›ç›®æ ‡çª—å£å¯èƒ½è¿˜æ²¡æœ‰åˆ›å»ºå®Œæˆï¼Œé‡è¯•å‡ æ¬¡ }
   bEmbedded := False;
   for var I := 1 to 4 do
   begin
@@ -426,10 +458,10 @@ begin
 
   if not bEmbedded then
   begin
-    { Ç¶ÈëÊ§°Ü¡£×î³£¼ûµÄÔ­ÒòÊÇÄ¿±ê³ÌĞòÒÔ¹ÜÀíÔ±È¨ÏŞÔËĞĞ£¨ÀıÈç×¢²á±í±à¼­Æ÷£©£¬
-      ¿çÍêÕûĞÔ¼¶±ğµÄ SetParent »á±» UIPI ¾Ü¾ø£¨GetLastError = ERROR_ACCESS_DENIED£©¡£
-      ÕâÊ±±ØĞë»Ö¸´Ô­ÑùÊ½²¢°Ñ´°¿ÚÏÔÊ¾³öÀ´£¬ÈÃËü×÷Îª¶ÀÁ¢´°¿ÚÊ¹ÓÃ£»
-      ¾ø²»ÄÜÈÃËüÁôÔÚÆÁÄ»Íâ²¢ÇÒÒş²Ø×Å£¬ÄÇ±íÏÖ³öÀ´¾ÍÊÇ"³ÌĞòÃ»ÓĞÔËĞĞÆğÀ´" }
+    { åµŒå…¥å¤±è´¥ã€‚æœ€å¸¸è§çš„åŸå› æ˜¯ç›®æ ‡ç¨‹åºä»¥ç®¡ç†å‘˜æƒé™è¿è¡Œï¼ˆä¾‹å¦‚æ³¨å†Œè¡¨ç¼–è¾‘å™¨ï¼‰ï¼Œ
+      è·¨å®Œæ•´æ€§çº§åˆ«çš„ SetParent ä¼šè¢« UIPI æ‹’ç»ï¼ˆGetLastError = ERROR_ACCESS_DENIEDï¼‰ã€‚
+      è¿™æ—¶å¿…é¡»æ¢å¤åŸæ ·å¼å¹¶æŠŠçª—å£æ˜¾ç¤ºå‡ºæ¥ï¼Œè®©å®ƒä½œä¸ºç‹¬ç«‹çª—å£ä½¿ç”¨ï¼›
+      ç»ä¸èƒ½è®©å®ƒç•™åœ¨å±å¹•å¤–å¹¶ä¸”éšè—ç€ï¼Œé‚£è¡¨ç°å‡ºæ¥å°±æ˜¯"ç¨‹åºæ²¡æœ‰è¿è¡Œèµ·æ¥" }
     SetWindowLongPtr(hWnd, GWL_STYLE,   dwOldStyle);
     SetWindowLongPtr(hWnd, GWL_EXSTYLE, dwOldExStyle);
     SetWindowPos(hWnd, 0, 0, 0, 0, 0, SWP_FRAMECHANGED or SWP_NOSIZE or SWP_NOMOVE or SWP_NOZORDER or SWP_NOACTIVATE);
@@ -438,22 +470,22 @@ begin
     Exit;
   end;
 
-  { ÑùÊ½Óë¸¸´°¿Ú¶¼ÒÑ¸ÄÍê£¬·¢ËÍ SWP_FRAMECHANGED ÈÃÏµÍ³ÖØËã·Ç¿Í»§Çø }
+  { æ ·å¼ä¸çˆ¶çª—å£éƒ½å·²æ”¹å®Œï¼Œå‘é€ SWP_FRAMECHANGED è®©ç³»ç»Ÿé‡ç®—éå®¢æˆ·åŒº }
   SetWindowPos(hWnd, 0, 0, 0, 0, 0, SWP_FRAMECHANGED or SWP_NOSIZE or SWP_NOMOVE or SWP_NOZORDER or SWP_NOACTIVATE);
 
-  { ±»³ÌĞò×Ô¼º×î´ó»¯ÁË¾ÍÏÈ»¹Ô­£º·Ç WS_CHILD ´°¿ÚµÄ"×î´ó»¯"ÊÇÆÌÂúÕû¸öÏÔÊ¾Æ÷£¬»á¸Ç×¡ det }
+  { è¢«ç¨‹åºè‡ªå·±æœ€å¤§åŒ–äº†å°±å…ˆè¿˜åŸï¼šé WS_CHILD çª—å£çš„"æœ€å¤§åŒ–"æ˜¯é“ºæ»¡æ•´ä¸ªæ˜¾ç¤ºå™¨ï¼Œä¼šç›–ä½ det }
   if IsZoomed(hWnd) then ShowWindow(hWnd, SW_RESTORE);
 
-  { ¹Ø¼üÒ»²½£ºÆÁÄ»ÉÏÓÀÔ¶Ö»¿´µ½¡°ÒÑ¾­»­ºÃ¡¢²¢ÇÒÒÑ¾­Âä½øÒ³Ç©¡±µÄÄÇÒ»Ö¡¡£Èı²½£º
-    1) Òş²Ø×´Ì¬ÏÂ°Ñ³ß´ç×öÍê£ºÏÈ¸ø²î 1 ÏñËØµÄ³ß´ç´¥·¢Ò»´Î WM_SIZE ¡ª¡ª ¼ÇÊÂ±¾¡¢»­Í¼»á¼Ç×¡ÉÏ´ÎÔÚ
-       Ò³Ç©ÀïµÄ³ß´ç£¬³ß´çÃ»±ä¾Í²»»á²úÉú WM_SIZE£¬ÄÚ²¿²¼¾ÖÈÔ°´"»¹ÓĞ±êÌâÀ¸"Ê±µÄ¾É¿Í»§Çø¼ÆËã£¬
-       ±íÏÖ¾ÍÊÇ¼ÇÊÂ±¾µ×²¿¿Õ³ö 38 ÏñËØ°×Ìõ¡¢»­Í¼µ×²¿ºÍÓÒ±ßÁôÒ»µÀ·ì£»½ô½Ó×Å¸Ä³É×îÖÕ³ß´ç£»
-    2) ÈÔÔÚÒş²Ø×´Ì¬ÏÂ°Ñ´°¿ÚÅ²µ½ÆÁÄ»Íâ£¨¸¸¿Í»§×ø±ê -32000£©£¬È»ºó²ÅµÚÒ»´Î ShowWindow¡£
-       ÓÚÊÇ¡°µÚÒ»´ÎÏÔÊ¾¡±ºÍ¡°µÚÒ»´ÎÍêÕû»æÖÆ¡±¶¼·¢ÉúÔÚÆÁÄ»Íâ£¬ÆÁÄ»ÉÏÒ»Ö¡¶¼²»»á³öÏÖ£»
-    3) UpdateWindow µÈËüÔÚÆÁÄ»Íâ°ÑÕâÒ»Ö¡»­Íê£¬ÔÙÖ»¸ÄÎ»ÖÃ°ÑËüÒÆ½øÒ³Ç© ¡ª¡ª ³ß´ç²»±ä£¬
-       ²»ÔÙ²úÉú WM_SIZE£¬²»»áÖØÅÅ£¬ÆÁÄ»ÉÏ³öÏÖµÄÊÇÒÑ¾­»­ºÃµÄ»­Ãæ¡£
-    ×¢²á±í±à¼­Æ÷×ó²àÊ÷ + ÓÒ²àÁĞ±íÔÚ WM_SIZE ÀïÒªÖØËãÁĞ¿í¡¢ÖØ½¨ÁĞ±íÏî£¬Ö®Ç°ÊÇÏÈÏÔÊ¾ÔÙÖØÅÅ£¬
-    ËùÒÔÄÜ¿´µ½ÉÁÒ»ÏÂ£»ÆäËü¼¸¸ö³ÌĞò½çÃæ¼òµ¥£¬ÖØÅÅ¿ìµÃ¿´²»³öÀ´ } 
+  { å…³é”®ä¸€æ­¥ï¼šå±å¹•ä¸Šæ°¸è¿œåªçœ‹åˆ°â€œå·²ç»ç”»å¥½ã€å¹¶ä¸”å·²ç»è½è¿›é¡µç­¾â€çš„é‚£ä¸€å¸§ã€‚ä¸‰æ­¥ï¼š
+    1) éšè—çŠ¶æ€ä¸‹æŠŠå°ºå¯¸åšå®Œï¼šå…ˆç»™å·® 1 åƒç´ çš„å°ºå¯¸è§¦å‘ä¸€æ¬¡ WM_SIZE â€”â€” è®°äº‹æœ¬ã€ç”»å›¾ä¼šè®°ä½ä¸Šæ¬¡åœ¨
+       é¡µç­¾é‡Œçš„å°ºå¯¸ï¼Œå°ºå¯¸æ²¡å˜å°±ä¸ä¼šäº§ç”Ÿ WM_SIZEï¼Œå†…éƒ¨å¸ƒå±€ä»æŒ‰"è¿˜æœ‰æ ‡é¢˜æ "æ—¶çš„æ—§å®¢æˆ·åŒºè®¡ç®—ï¼Œ
+       è¡¨ç°å°±æ˜¯è®°äº‹æœ¬åº•éƒ¨ç©ºå‡º 38 åƒç´ ç™½æ¡ã€ç”»å›¾åº•éƒ¨å’Œå³è¾¹ç•™ä¸€é“ç¼ï¼›ç´§æ¥ç€æ”¹æˆæœ€ç»ˆå°ºå¯¸ï¼›
+    2) ä»åœ¨éšè—çŠ¶æ€ä¸‹æŠŠçª—å£æŒªåˆ°å±å¹•å¤–ï¼ˆçˆ¶å®¢æˆ·åæ ‡ -32000ï¼‰ï¼Œç„¶åæ‰ç¬¬ä¸€æ¬¡ ShowWindowã€‚
+       äºæ˜¯â€œç¬¬ä¸€æ¬¡æ˜¾ç¤ºâ€å’Œâ€œç¬¬ä¸€æ¬¡å®Œæ•´ç»˜åˆ¶â€éƒ½å‘ç”Ÿåœ¨å±å¹•å¤–ï¼Œå±å¹•ä¸Šä¸€å¸§éƒ½ä¸ä¼šå‡ºç°ï¼›
+    3) UpdateWindow ç­‰å®ƒåœ¨å±å¹•å¤–æŠŠè¿™ä¸€å¸§ç”»å®Œï¼Œå†åªæ”¹ä½ç½®æŠŠå®ƒç§»è¿›é¡µç­¾ â€”â€” å°ºå¯¸ä¸å˜ï¼Œ
+       ä¸å†äº§ç”Ÿ WM_SIZEï¼Œä¸ä¼šé‡æ’ï¼Œå±å¹•ä¸Šå‡ºç°çš„æ˜¯å·²ç»ç”»å¥½çš„ç”»é¢ã€‚
+    æ³¨å†Œè¡¨ç¼–è¾‘å™¨å·¦ä¾§æ ‘ + å³ä¾§åˆ—è¡¨åœ¨ WM_SIZE é‡Œè¦é‡ç®—åˆ—å®½ã€é‡å»ºåˆ—è¡¨é¡¹ï¼Œä¹‹å‰æ˜¯å…ˆæ˜¾ç¤ºå†é‡æ’ï¼Œ
+    æ‰€ä»¥èƒ½çœ‹åˆ°é—ªä¸€ä¸‹ï¼›å…¶å®ƒå‡ ä¸ªç¨‹åºç•Œé¢ç®€å•ï¼Œé‡æ’å¿«å¾—çœ‹ä¸å‡ºæ¥ } 
   if (RzTab.ClientWidth > 1) and (RzTab.ClientHeight > 1) then
   begin
     SetWindowPos(hWnd, 0, -32000, -32000, RzTab.ClientWidth - 1, RzTab.ClientHeight - 1, SWP_NOZORDER or SWP_NOACTIVATE);
@@ -462,27 +494,27 @@ begin
   else
     SetWindowPos(hWnd, 0, -32000, -32000, 0, 0, SWP_NOSIZE or SWP_NOZORDER or SWP_NOACTIVATE);
 
-  { µÚÒ»´ÎÏÔÊ¾£¬Î»ÖÃÈÔÔÚÆÁÄ»Íâ£¬ÓÃ»§¿´²»µ½ÈÎºÎ¶«Î÷ }
+  { ç¬¬ä¸€æ¬¡æ˜¾ç¤ºï¼Œä½ç½®ä»åœ¨å±å¹•å¤–ï¼Œç”¨æˆ·çœ‹ä¸åˆ°ä»»ä½•ä¸œè¥¿ }
   ShowWindow(hWnd, SW_SHOW);
 
-  { ¶µµ×ÏÔÊ¾£ºÄ¿±ê½ø³ÌÊÇÒÔ SW_HIDE Æô¶¯µÄ£¬Ëü×Ô¼ºÍùÍù»¹Ã»×ö¹ı¡°µÚÒ»´Î ShowWindow¡±£¬
-    ÕâÊ±ÏµÍ³ÈÔ°´Æô¶¯²ÎÊıÀïµÄ SW_HIDE ´¦Àí£¬µ¥¶ÀÒ»´Î ShowWindow(SW_SHOW) ÓĞ¿ÉÄÜ²»ÉúĞ§£¬
-    ´°¿Ú¾ÍÒ»Ö±ÊÇÒş²ØµÄ¡£SWP_SHOWWINDOW ²»ÊÜÕâÌõ¹æÔòÓ°Ïì£¬ÔÙÓÃËü²¹Ò»´Î£¨Î»ÖÃÍ¬ÑùÔÚÆÁÄ»Íâ£© }
+  { å…œåº•æ˜¾ç¤ºï¼šç›®æ ‡è¿›ç¨‹æ˜¯ä»¥ SW_HIDE å¯åŠ¨çš„ï¼Œå®ƒè‡ªå·±å¾€å¾€è¿˜æ²¡åšè¿‡â€œç¬¬ä¸€æ¬¡ ShowWindowâ€ï¼Œ
+    è¿™æ—¶ç³»ç»Ÿä»æŒ‰å¯åŠ¨å‚æ•°é‡Œçš„ SW_HIDE å¤„ç†ï¼Œå•ç‹¬ä¸€æ¬¡ ShowWindow(SW_SHOW) æœ‰å¯èƒ½ä¸ç”Ÿæ•ˆï¼Œ
+    çª—å£å°±ä¸€ç›´æ˜¯éšè—çš„ã€‚SWP_SHOWWINDOW ä¸å—è¿™æ¡è§„åˆ™å½±å“ï¼Œå†ç”¨å®ƒè¡¥ä¸€æ¬¡ï¼ˆä½ç½®åŒæ ·åœ¨å±å¹•å¤–ï¼‰ }
   if not IsWindowVisible(hWnd) then SetWindowPos(hWnd, 0, -32000, -32000, 0, 0, SWP_NOSIZE or SWP_NOZORDER or SWP_NOACTIVATE or SWP_SHOWWINDOW);
 
-  { µÈËüÔÚÆÁÄ»Íâ°ÑµÚÒ»Ö¡»­Íê¡£¿ç½ø³ÌµÄÍ¬²½µ÷ÓÃ£¬Ä¿±êÏß³Ì´ËÊ±ÒÑ¾­ÔÚÏûÏ¢Ñ­»·Àï£¬Í¨³£¼¸ºÁÃë }
+  { ç­‰å®ƒåœ¨å±å¹•å¤–æŠŠç¬¬ä¸€å¸§ç”»å®Œã€‚è·¨è¿›ç¨‹çš„åŒæ­¥è°ƒç”¨ï¼Œç›®æ ‡çº¿ç¨‹æ­¤æ—¶å·²ç»åœ¨æ¶ˆæ¯å¾ªç¯é‡Œï¼Œé€šå¸¸å‡ æ¯«ç§’ }
   UpdateWindow(hWnd);
 
-  { Ö»¸ÄÎ»ÖÃ£¬³ß´çÒ»¸ö×Ö½Ú¶¼²»¶¯ ¡ª¡ª ²»²úÉú WM_SIZE£¬Ò²¾Í²»»áÖØÅÅ / ÖØ»æ }
+  { åªæ”¹ä½ç½®ï¼Œå°ºå¯¸ä¸€ä¸ªå­—èŠ‚éƒ½ä¸åŠ¨ â€”â€” ä¸äº§ç”Ÿ WM_SIZEï¼Œä¹Ÿå°±ä¸ä¼šé‡æ’ / é‡ç»˜ }
   if (RzTab.ClientWidth > 1) and (RzTab.ClientHeight > 1) then SetWindowPos(hWnd, 0, 0, 0, 0, 0, SWP_NOSIZE or SWP_NOZORDER or SWP_NOACTIVATE);
 
-  { ¶µµ×Ğ£Õı£º¼û FixEmbeddedFormLater µÄËµÃ÷ }
+  { å…œåº•æ ¡æ­£ï¼šè§ FixEmbeddedFormLater çš„è¯´æ˜ }
   FixEmbeddedFormLater(hWnd, RzTab.Handle, 3000);
 
   Result := True;
 end;
 
-{ Í¨¹ı PID »ñÈ¡½ø³ÌÃû³Æ }
+{ é€šè¿‡ PID è·å–è¿›ç¨‹åç§° }
 function GetProcessName(dwProcessID: LongInt; bFullPath: Bool): String;
 var
   pinfo: PROCESS_INFO;
@@ -518,13 +550,13 @@ begin
   Result := GetLastError = ERROR_SUCCESS;
 end;
 
-{ ¼ÓÃÜ×Ö·û´® }
+{ åŠ å¯†å­—ç¬¦ä¸² }
 function EncryptString(const strTemp, strKey: string): String;
 begin
   Result := string(AESEncryptEcbStrToHex(AnsiString(strTemp), AnsiString(strKey)));
 end;
 
-{ ½âÃÜ×Ö·û´® }
+{ è§£å¯†å­—ç¬¦ä¸² }
 function DecryptString(const strTemp, strKey: string): String;
 begin
   Result := string(AESDecryptEcbStrFromHex(AnsiString(strTemp), AnsiString(strKey)));
@@ -544,7 +576,7 @@ begin
   end;
 end;
 
-{ ¼ì²é DLL ÖĞÊÇ·ñÓĞÖ¸¶¨µÄµ¼³öº¯Êı }
+{ æ£€æŸ¥ DLL ä¸­æ˜¯å¦æœ‰æŒ‡å®šçš„å¯¼å‡ºå‡½æ•° }
 function CheckDllExportFunc(const strDllFileName: string; var ls: TStringList; const strExportFuncName: string = ''): Boolean;
 var
   peHead     : TImageDosHeader;
@@ -573,7 +605,7 @@ begin
     FileRead(fHandle, peNTHead32, SizeOf(TImageNtHeaders));
     if peNTHead32.Signature <> IMAGE_NT_SIGNATURE then Exit;
 
-    { »ñÈ¡µ¼³öº¯Êı±í }
+    { è·å–å¯¼å‡ºå‡½æ•°è¡¨ }
     if peNTHead32.FileHeader.Machine = IMAGE_FILE_MACHINE_AMD64 then
     begin
       { X64 Dll }
@@ -609,7 +641,7 @@ begin
     FileRead(fHandle, eft, SizeOf(TImageExportDirectory));
     if eft.NumberOfNames = 0 then Exit;
 
-    { µ¼³öº¯Êı }
+    { å¯¼å‡ºå‡½æ•° }
     for var I := 0 to eft.NumberOfNames - 1 do
     begin
       FileSeek(fHandle, eft.AddressOfNames - intVA + intRA + DWORD(4 * I), 0);
@@ -635,7 +667,7 @@ begin
   end;
 end;
 
-{ É¾³ı×¢²á±í±à¼­Æ÷¼ÇÒäµÄÎ»ÖÃ }
+{ åˆ é™¤æ³¨å†Œè¡¨ç¼–è¾‘å™¨è®°å¿†çš„ä½ç½® }
 procedure ClearRegeditView;
 begin
   var Reg := TRegistry.Create(KEY_READ or KEY_WRITE);
@@ -644,16 +676,16 @@ begin
     if Reg.OpenKey('Software\Microsoft\Windows\CurrentVersion\Applets\Regedit', False) then
     begin
       if Reg.DeleteValue('View') then
-        OutputDebugString('Regedit View ¼üÒÑÉ¾³ı')
+        OutputDebugString('Regedit View é”®å·²åˆ é™¤')
       else
-        OutputDebugString('Regedit View ¼üÉ¾³ıÊ§°Ü');
+        OutputDebugString('Regedit View é”®åˆ é™¤å¤±è´¥');
     end;
   finally
     Reg.Free;
   end;
 end;
 
-{ ÔÚÖ÷´°ÌåÖĞ°´Ãû³Æ²éÕÒ¿Ø¼ş£¨º¬Ç¶Ì×¿Ø¼ş£© }
+{ åœ¨ä¸»çª—ä½“ä¸­æŒ‰åç§°æŸ¥æ‰¾æ§ä»¶ï¼ˆå«åµŒå¥—æ§ä»¶ï¼‰ }
 function FindControlByName(AParent: TWinControl; const AName: string): TControl;
 begin
   Result := nil;
@@ -670,7 +702,7 @@ begin
   end;
 end;
 
-{ ²éÑ¯Ö÷´°ÌåÖĞµ±Ç°¼¤»îµÄÒ³Ç© }
+{ æŸ¥è¯¢ä¸»çª—ä½“ä¸­å½“å‰æ¿€æ´»çš„é¡µç­¾ }
 function GetActiveTabSheet: TTabPage;
 begin
   Result       := nil;
@@ -698,7 +730,7 @@ begin
   end;
 end;
 
-{ »ñÈ¡ DLL Ä£¿éÀàĞÍ¡¢Ãû³Æ }
+{ è·å– DLL æ¨¡å—ç±»å‹ã€åç§° }
 function GetFuncParam(const strFileName : string; var strParam : string): Boolean; inline;
 var
   strModuleName, strClassName, strTitleName: PAnsiChar;
@@ -769,7 +801,7 @@ begin
   end;
 end;
 
-{ ¼ÓÔØÄ£¿éÁĞ±íµ½Ê÷ĞÎ¿Ø¼şÖĞ }
+{ åŠ è½½æ¨¡å—åˆ—è¡¨åˆ°æ ‘å½¢æ§ä»¶ä¸­ }
 procedure LoadModuleList(tvModule: TTreeView);
 var
   lstModule     : TStringList;
@@ -780,7 +812,7 @@ var
 begin
   lstModule := TStringList.Create;
   try
-    { 1£º¶ÁÈ¡ÅäÖÃÎÄ¼şÖĞµÄ EXE Ä£¿é£¬Ìí¼Óµ½ÁĞ±í }
+    { 1ï¼šè¯»å–é…ç½®æ–‡ä»¶ä¸­çš„ EXE æ¨¡å—ï¼Œæ·»åŠ åˆ°åˆ—è¡¨ }
     with TIniFile.Create(ExtractFilePath(ParamStr(0)) + 'config.ini') do
     begin
       var lstEXE := TStringList.Create();
@@ -790,7 +822,7 @@ begin
       Free;
     end;
 
-    {2£º¶ÁÈ¡ plguins Ä¿Â¼ÏÂµÄ DLL Ä£¿é£¬Ìí¼Óµ½ÁĞ±í }
+    {2ï¼šè¯»å– plguins ç›®å½•ä¸‹çš„ DLL æ¨¡å—ï¼Œæ·»åŠ åˆ°åˆ—è¡¨ }
     ScanPluginsDllModule(lstModule);
 
     tvModule.Items.BeginUpdate;
@@ -841,7 +873,7 @@ begin
   end;
 end;
 
-{ ´´½¨²Ëµ¥Ïî }
+{ åˆ›å»ºèœå•é¡¹ }
 function CreateMenuItemFromNode(Node: TTreeNode; ParentMenuItem: TMenuItem; MenuItemClick: TNotifyEvent): TMenuItem;
 var
   ChildNode: TTreeNode;
@@ -864,7 +896,7 @@ begin
   if ParentMenuItem <> nil then ParentMenuItem.Add(Result);
 end;
 
-{ ¼ÓÔØÄ£¿éÁĞ±íµ½µ¯³öÊ½²Ëµ¥ÖĞ }
+{ åŠ è½½æ¨¡å—åˆ—è¡¨åˆ°å¼¹å‡ºå¼èœå•ä¸­ }
 procedure LoadModuleToPopMenu(tv: TTreeView; pm: TPopupMenu; MenuItemClick: TNotifyEvent);
 var
   RootNode: TTreeNode;
@@ -879,7 +911,7 @@ begin
   end;
 end;
 
-{ ±êÌâÀ¸ÎÄ±¾ }
+{ æ ‡é¢˜æ æ–‡æœ¬ }
 function GetTitleText: string;
 begin
   Result := 'DET v4.0';
@@ -891,15 +923,15 @@ begin
   end;
 end;
 
-{ µ±Ç°Ê±¼ä }
+{ å½“å‰æ—¶é—´ }
 function GetCurrentTime: string;
 const
-  c_Day: array [1 .. 7] of string = ('ĞÇÆÚÈÕ', 'ĞÇÆÚÒ»', 'ĞÇÆÚ¶ş', 'ĞÇÆÚÈı', 'ĞÇÆÚËÄ', 'ĞÇÆÚÎå', 'ĞÇÆÚÁù');
+  c_Day: array [1 .. 7] of string = ('æ˜ŸæœŸæ—¥', 'æ˜ŸæœŸä¸€', 'æ˜ŸæœŸäºŒ', 'æ˜ŸæœŸä¸‰', 'æ˜ŸæœŸå››', 'æ˜ŸæœŸäº”', 'æ˜ŸæœŸå…­');
 begin
   Result := FormatDateTime('yyyy-MM-dd hh:mm:ss', Now) + '  ' + c_Day[DayOfWeek(Now)];
 end;
 
-{ ¸øÒ³Ç©ÉèÖÃÍ¼±ê }
+{ ç»™é¡µç­¾è®¾ç½®å›¾æ ‡ }
 function SetTabSheetExeIcon(const strFileName: string; rzTab: TTabPage) : Integer;
 var
   hLargeIcon, hSmallIcon: HICON;
@@ -945,20 +977,20 @@ var
     NewNode: TTreeNode;
     Child  : TTreeNode;
   begin
-    // ´´½¨Ä¿±ê½Úµã
+    // åˆ›å»ºç›®æ ‡èŠ‚ç‚¹
     if DestParent = nil then
       NewNode := Dest.Items.Add(nil, SourceNode.Text)
     else
       NewNode := Dest.Items.AddChild(DestParent, SourceNode.Text);
 
-    // ¸´ÖÆ½ÚµãÊôĞÔ
+    // å¤åˆ¶èŠ‚ç‚¹å±æ€§
     NewNode.Hint               := SourceNode.Hint;
     NewNode.ImageIndex         := SourceNode.ImageIndex;
     NewNode.SelectedIndex      := SourceNode.SelectedIndex;
     NewNode.StateIndex         := SourceNode.StateIndex;
     NewNode.ExpandedImageIndex := SourceNode.ExpandedImageIndex;
 
-    // ÏÈµİ¹é¸´ÖÆ×Ó½Úµã
+    // å…ˆé€’å½’å¤åˆ¶å­èŠ‚ç‚¹
     Child := SourceNode.GetFirstChild;
     while Child <> nil do
     begin
@@ -966,7 +998,7 @@ var
       Child := Child.GetNextSibling;
     end;
 
-    // ×Ó½ÚµãÌí¼ÓÍê³ÉºóÔÙ¸´ÖÆÕ¹¿ª¡¢Ñ¡ÖĞ×´Ì¬
+    // å­èŠ‚ç‚¹æ·»åŠ å®Œæˆåå†å¤åˆ¶å±•å¼€ã€é€‰ä¸­çŠ¶æ€
     NewNode.Expanded := SourceNode.Expanded;
     NewNode.Selected := SourceNode.Selected;
   end;
@@ -978,11 +1010,11 @@ begin
   try
     Dest.Items.Clear;
 
-    // ¸´ÖÆÍ¼ÏñÁĞ±í£¬±£Ö¤ ImageIndex / StateIndex ÓĞĞ§
+    // å¤åˆ¶å›¾åƒåˆ—è¡¨ï¼Œä¿è¯ ImageIndex / StateIndex æœ‰æ•ˆ
     Dest.Images      := Source.Images;
     Dest.StateImages := Source.StateImages;
 
-    // ¸´ÖÆ³£ÓÃÍâ¹Û/ĞĞÎªÊôĞÔ
+    // å¤åˆ¶å¸¸ç”¨å¤–è§‚/è¡Œä¸ºå±æ€§
     Dest.MultiSelect := Source.MultiSelect;
     Dest.ReadOnly    := Source.ReadOnly;
     Dest.ShowButtons := Source.ShowButtons;
@@ -992,10 +1024,10 @@ begin
     Dest.RowSelect   := Source.RowSelect;
     Dest.Indent      := Source.Indent;
 
-    // ÏÈ½ûÓÃÅÅĞò£¬±ÜÃâÌí¼Ó½ÚµãÊ±Ë³Ğò±»´òÂÒ
+    // å…ˆç¦ç”¨æ’åºï¼Œé¿å…æ·»åŠ èŠ‚ç‚¹æ—¶é¡ºåºè¢«æ‰“ä¹±
     Dest.SortType := stNone;
 
-    // ´ÓµÚÒ»¸ö¸ù½Úµã¿ªÊ¼µİ¹é¸´ÖÆ
+    // ä»ç¬¬ä¸€ä¸ªæ ¹èŠ‚ç‚¹å¼€å§‹é€’å½’å¤åˆ¶
     Root := Source.Items.GetFirstNode;
     while Root <> nil do
     begin
@@ -1003,14 +1035,14 @@ begin
       Root := Root.GetNextSibling;
     end;
 
-    // Èç¹ûĞèÒª±£³ÖÔ´µÄÅÅĞò·½Ê½
+    // å¦‚æœéœ€è¦ä¿æŒæºçš„æ’åºæ–¹å¼
     Dest.SortType := Source.SortType;
   finally
     Dest.Items.EndUpdate;
   end;
 end;
 
-{ Ä£Äâ DOS ÃüÁîĞĞµÄ where ¹¦ÄÜ }
+{ æ¨¡æ‹Ÿ DOS å‘½ä»¤è¡Œçš„ where åŠŸèƒ½ }
 function WhereIs(const strFileName: string): string;
 var
   Buffer : array[0..MAX_PATH - 1] of Char;
@@ -1035,10 +1067,10 @@ end;
 var
   FJavaVM: TJavaVM = nil;
 
-{ µ¼³ö Java ĞéÄâ»ú£¬¸ø DLL Ä£¿éÊ¹ÓÃ }
+{ å¯¼å‡º Java è™šæ‹Ÿæœºï¼Œç»™ DLL æ¨¡å—ä½¿ç”¨ }
 function CreateJavaVM: TJavaVM; stdcall; begin Result := FJavaVM; end; exports CreateJavaVM;
 
-{ ´Ó×¢²á±íÖĞ²éÑ¯ Java µÄ°²×°Î»ÖÃ }
+{ ä»æ³¨å†Œè¡¨ä¸­æŸ¥è¯¢ Java çš„å®‰è£…ä½ç½® }
 function GetJavaExeFromRegistry: string;
 const
     BaseKeys: array[0..3] of string = (
@@ -1056,32 +1088,32 @@ begin
   Result := '';
 
   {$IFDEF CPUX64}
-  Reg := TRegistry.Create(KEY_READ or KEY_WOW64_64KEY); // ÓÅÏÈÒÔ64Î»ÊÓÍ¼¶ÁÈ¡
+  Reg := TRegistry.Create(KEY_READ or KEY_WOW64_64KEY); // ä¼˜å…ˆä»¥64ä½è§†å›¾è¯»å–
   try
     Reg.RootKey := HKEY_LOCAL_MACHINE;
     for I := Low(BaseKeys) to High(BaseKeys) do
     begin
-      // 1. ¼ì²é»ù´¡Â·¾¶ÊÇ·ñ´æÔÚ
+      // 1. æ£€æŸ¥åŸºç¡€è·¯å¾„æ˜¯å¦å­˜åœ¨
       if Reg.KeyExists(BaseKeys[I]) then
       begin
-        // 2. ¶ÁÈ¡ CurrentVersion Öµ£¬È·¶¨µ±Ç°°æ±¾
+        // 2. è¯»å– CurrentVersion å€¼ï¼Œç¡®å®šå½“å‰ç‰ˆæœ¬
         if Reg.OpenKeyReadOnly(BaseKeys[I]) then
         begin
           CurrentVersion := Reg.ReadString('CurrentVersion');
           Reg.CloseKey;
           if CurrentVersion <> '' then
           begin
-            // 3. Æ´³ö°æ±¾×Ó¼üÂ·¾¶²¢¶ÁÈ¡ JavaHome
+            // 3. æ‹¼å‡ºç‰ˆæœ¬å­é”®è·¯å¾„å¹¶è¯»å– JavaHome
             if Reg.OpenKeyReadOnly(BaseKeys[I] + '\' + CurrentVersion) then
             begin
               JavaHome := Reg.ReadString('JavaHome');
               Reg.CloseKey;
               if JavaHome <> '' then
               begin
-                // 4. Æ´½Ó×îÖÕµÄ java.exe Â·¾¶²¢ÑéÖ¤
+                // 4. æ‹¼æ¥æœ€ç»ˆçš„ java.exe è·¯å¾„å¹¶éªŒè¯
                 Result := IncludeTrailingPathDelimiter(JavaHome) + 'bin\java.exe';
                 if FileExists(Result) then
-                  Exit; // ÕÒµ½¼´ÍË³ö
+                  Exit; // æ‰¾åˆ°å³é€€å‡º
               end;
             end;
           end;
@@ -1128,7 +1160,7 @@ begin
   {$ENDIF}
 end;
 
-{ ½« DLL ¼ÓÔØ½ø Java ĞéÄâ»úÖĞ£»Ê¹ÓÃ JNI µÄ·½Ê½¼ÓÔØ£»²»ÊÇ¶ÔËùÓĞ DLL ¶¼ÓĞĞ§ }
+{ å°† DLL åŠ è½½è¿› Java è™šæ‹Ÿæœºä¸­ï¼›ä½¿ç”¨ JNI çš„æ–¹å¼åŠ è½½ï¼›ä¸æ˜¯å¯¹æ‰€æœ‰ DLL éƒ½æœ‰æ•ˆ }
 function LoadDllToJava01(jvm: TJavaVM; const strFileName: string) : Boolean;
 var
   SystemClass: jClass;
@@ -1186,7 +1218,7 @@ begin
   end;
 end;
 
-{ ½« DLL ¼ÓÔØ½ø Java ĞéÄâ»úÖĞ£»Ê¹ÓÃ Java µÄ System.Load ±È½ÏÍòÈ« }
+{ å°† DLL åŠ è½½è¿› Java è™šæ‹Ÿæœºä¸­ï¼›ä½¿ç”¨ Java çš„ System.Load æ¯”è¾ƒä¸‡å…¨ }
 function LoadDllToJava02(jvm: TJavaVM; const strOpenCVJava: string) : Boolean;
 var
   cls : JClass;
@@ -1196,7 +1228,7 @@ begin
   Result := False;
   if not FileExists(strOpenCVJava) then Exit;
 
-  { ¼ÓÔØ OpenCV Java DLL }
+  { åŠ è½½ OpenCV Java DLL }
   jEnv := TJNIEnv.Create(jvm.Env);
   try
     cls := jEnv.FindClass('lcv');
@@ -1209,7 +1241,7 @@ begin
        Result := False;
        var strDesc : string := '';
        GetJavaErrStr(jEnv, strDesc);
-       FLogger.Log('³õÊ¼»¯ OpenCV for Java Ê§°Ü¡£Ô­Òò£º' + strDesc);
+       FLogger.Log('åˆå§‹åŒ– OpenCV for Java å¤±è´¥ã€‚åŸå› ï¼š' + strDesc);
       end;
     finally
       jEnv.DeleteLocalRef(cls);
@@ -1219,16 +1251,16 @@ begin
   end;
 end;
 
-{ ³õÊ¼»¯ Opencv for java }
+{ åˆå§‹åŒ– Opencv for java }
 procedure InitOpenCVJava(jvm : TJavaVM);
 begin
   var strFileName := ExtractFilePath(ParamStr(0)) + c_strPlugins + 'opencv\opencv_java510.dll';
   if not FileExists(strFileName) then Exit;
 
-  if LoadDllToJava02(jvm, strFileName) then FLogger.Log('³õÊ¼»¯ OpenCV for Java ³É¹¦');
+  if LoadDllToJava02(jvm, strFileName) then FLogger.Log('åˆå§‹åŒ– OpenCV for Java æˆåŠŸ');
 end;
 
-{ ³õÊ¼»¯ java }
+{ åˆå§‹åŒ– java }
 procedure InitJava;
 const
 {$IFDEF CPUX86}
@@ -1244,7 +1276,7 @@ var
 begin
   if not DirectoryExists(ExtractFilePath(ParamStr(0)) + c_strPlugins + 'java') then Exit;
 
-  { ´ÓÅäÖÃÎÄ¼şÖĞ¶ÁÈ¡ java °²×°Â·¾¶ }
+  { ä»é…ç½®æ–‡ä»¶ä¸­è¯»å– java å®‰è£…è·¯å¾„ }
   with TIniFile.Create(ExtractFilePath(ParamStr(0)) + 'config.ini') do
   begin
     strJava   := ReadString('Path', 'Java', '');
@@ -1252,28 +1284,28 @@ begin
     Free;
   end;
 
-  { ´Óµ±Ç°Ä¿Â¼ÏÂËÑË÷ÊÇ·ñ°üº¬ java }
+  { ä»å½“å‰ç›®å½•ä¸‹æœç´¢æ˜¯å¦åŒ…å« java }
   if not ((not Trim(strJava).IsEmpty) and (FileExists(strJava)) and (FileExists(strJavaVM))) then
   begin
     strJava   := ExtractFilePath(ParamStr(0)) + c_strPlugins + 'jre\bin\java.exe';
     strJavaVM := ExtractFilePath(strJava) + c_strJVMPath ;
   end;
 
-  { ´Ó×¢²á±íÖĞËÑË÷ java °²×°Ä¿Â¼ }
+  { ä»æ³¨å†Œè¡¨ä¸­æœç´¢ java å®‰è£…ç›®å½• }
   if not ((not Trim(strJava).IsEmpty) and (FileExists(strJava)) and (FileExists(strJavaVM))) then
   begin
     strJava   := GetJavaExeFromRegistry;
     strJavaVM := ExtractFilePath(strJava) + c_strJVMPath ;
   end;
 
-  { ´ÓÏµÍ³»·¾³±äÁ¿ÖĞ²éÑ¯ java °²×°Ä¿Â¼ }
+  { ä»ç³»ç»Ÿç¯å¢ƒå˜é‡ä¸­æŸ¥è¯¢ java å®‰è£…ç›®å½• }
   if not ((not Trim(strJava).IsEmpty) and (FileExists(strJava)) and (FileExists(strJavaVM))) then
   begin
     strJava   := GetEnvironmentVariable('JAVA_HOME');
     strJavaVM := ExtractFilePath(strJava) + c_strJVMPath ;
   end;
 
-  { ´ÓÏµÍ³ËÑË÷ÖĞ²éÑ¯ java °²×°Ä¿Â¼ }
+  { ä»ç³»ç»Ÿæœç´¢ä¸­æŸ¥è¯¢ java å®‰è£…ç›®å½• }
   if not ((not Trim(strJava).IsEmpty) and (FileExists(strJava)) and (FileExists(strJavaVM))) then
   begin
     strJava   := WhereIs('java.exe');
@@ -1282,7 +1314,7 @@ begin
 
   if not ((not Trim(strJava).IsEmpty) and (FileExists(strJava)) and (FileExists(strJavaVM))) then Exit;
 
-  FLogger.Log('JAVA Î»ÖÃ£º' + strJavaVM);
+  FLogger.Log('JAVA ä½ç½®ï¼š' + strJavaVM);
   AddDllDirectory(PChar(ExtractFilePath(strJava)));
   FJavaVM := TJavaVM.Create(JNI_VERSION_1_8, strJavaVM);
   FillChar(Options, SizeOf(Options), #0);
@@ -1295,16 +1327,16 @@ begin
   ErrCode                    := FJavaVM.LoadVM(VM_args);
   if ErrCode < 0 then
   begin
-    FLogger.Log('³õÊ¼»¯ JAVA ĞéÄâ»úÊ§°Ü');
+    FLogger.Log('åˆå§‹åŒ– JAVA è™šæ‹Ÿæœºå¤±è´¥');
     FJavaVM := nil;
     Exit;
   end;
 
-  FLogger.Log('³õÊ¼»¯ JAVA ĞéÄâ»ú³É¹¦');
+  FLogger.Log('åˆå§‹åŒ– JAVA è™šæ‹ŸæœºæˆåŠŸ');
   InitOpenCVJava(FJavaVM);
 end;
 
-{ Ïú»Ù java ĞéÄâ»ú }
+{ é”€æ¯ java è™šæ‹Ÿæœº }
 procedure FreeJava;
 begin
   if FJavaVM = nil then Exit;
@@ -1321,6 +1353,6 @@ initialization
 
 finalization
   FreeJava;
-  FreeAndNil(g_FitWatcher);  { ÄÚÇ¶´°ÌåĞ£Õı¿´ÃÅ¹·£¬´´½¨Ê±Ã»ÓĞ Owner£¬±ØĞë×Ô¼ºÊÍ·Å }
+  FreeAndNil(g_FitWatcher);  { å†…åµŒçª—ä½“æ ¡æ­£çœ‹é—¨ç‹—ï¼Œåˆ›å»ºæ—¶æ²¡æœ‰ Ownerï¼Œå¿…é¡»è‡ªå·±é‡Šæ”¾ }
 
 end.

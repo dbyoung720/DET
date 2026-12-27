@@ -1,4 +1,4 @@
-program det;
+ï»¿program det;
 {$IF CompilerVersion >= 21.0}
 {$WEAKLINKRTTI ON}
 {$RTTI EXPLICIT METHODS([]) PROPERTIES([]) FIELDS([])}
@@ -31,7 +31,7 @@ function CreateLogger: TLogger;                stdcall; begin Result := FLogger;
 
 procedure CreateMainForm(const strLoginName : string);
 begin
-  FLogger.Log('µÇÂ¼ÓÃ»§£º' + strLoginName);
+  FLogger.Log('ç™»å½•ç”¨æˆ·ï¼š' + strLoginName);
   var LMonitor    := Application.MainForm.Monitor;
   var pMain       := @Application.MainForm;
   Pointer(pMain^) := nil;
@@ -42,14 +42,14 @@ begin
 end;
 
 begin
-  FLogger.Log('³ÌĞò³õÊ¼»¯Íê³É');
-  FLogger.Log('³ÌĞò¿ªÊ¼ÔËĞĞ');
+  FLogger.Log('ç¨‹åºåˆå§‹åŒ–å®Œæˆ');
+  FLogger.Log('ç¨‹åºå¼€å§‹è¿è¡Œ');
   Application.Initialize;
   ReportMemoryLeaksOnShutdown := True;
   Application.MainFormOnTaskbar := True;
   if not CheckShowLoginForm(@CreateMainForm, @CheckLogin, @GetTitleText, @MyMsg) then
   Application.CreateForm(TfrmMain, frmMain);
   Application.Run;
-  FLogger.Log('³ÌĞò½áÊøÔËĞĞ');
+  FLogger.Log('ç¨‹åºç»“æŸè¿è¡Œ');
   FLogger.Log();
 end.

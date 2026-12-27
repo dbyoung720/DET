@@ -1136,6 +1136,13 @@
     Left = 256
     Top = 760
   end
+  object tmrExpand: TTimer
+    Enabled = False
+    Interval = 15
+    OnTimer = tmrExpandTimer
+    Left = 320
+    Top = 760
+  end
   object imlToolImages: TImageList
     ColorDepth = cd32Bit
     Left = 63

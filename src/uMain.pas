@@ -1,4 +1,4 @@
-unit uMain;
+ï»¿unit uMain;
 
 interface
 
@@ -28,6 +28,7 @@ type
   TfrmMain = class(TForm)
     tlbrpnl1: TTitleBarPanel;
     tmrStart: TTimer;
+    tmrExpand: TTimer;
     pnlModule: TPanel;
     pnlPages: TPanel;
     pgModule: uTabView.TTabView;
@@ -117,6 +118,7 @@ type
     procedure tlbrpnl1CustomButtons1Click(Sender: TObject);
     procedure tlbrpnl1CustomButtons1Paint(Sender: TObject);
     procedure tmrStartTimer(Sender: TObject);
+    procedure tmrExpandTimer(Sender: TObject);
     procedure btnExpandClick(Sender: TObject);
     procedure FormResize(Sender: TObject);
     procedure FormCreate(Sender: TObject);
@@ -149,66 +151,79 @@ type
     procedure lvModuleEXEDblClick(Sender: TObject);
   private
     FbExit          : Boolean;
-    { Ä£¿éÃæ°åµ±Ç°ÊÇ·ñÕ¹¿ª }
+    { æ¨¡å—é¢æ¿å½“å‰æ˜¯å¦å±•å¼€ }
     FModuleExpanded : Boolean;
-    { µ±Ç°¼¤»îµÄÒ³Ç©ÄÚÈİÈİÆ÷ }
+    { æ¨¡å—åˆ—è¡¨å±•å¼€ / æŠ˜å åŠ¨ç”»çŠ¶æ€ }
+    FExpandAnimating: Boolean;
+    FExpandAnimFrom : Integer;
+    FExpandAnimTo   : Integer;
+    FExpandAnimTick : UInt64;
+    FModuleAnimLayout: Boolean;
+    { å½“å‰æ¿€æ´»çš„é¡µç­¾å†…å®¹å®¹å™¨ }
     function  ActivePage: TTabPage;
-    { Ä£¿éÒ³Ç©ÊıÁ¿£¨²»º¬²ÎÊıÅäÖÃÒ³Ç©£© }
+    { æ¨¡å—é¡µç­¾æ•°é‡ï¼ˆä¸å«å‚æ•°é…ç½®é¡µç­¾ï¼‰ }
     function  ModuleTabCount: Integer;
-    { ²ÎÊıÅäÖÃÒ³Ç©ÊÇ·ñÒÑ´ò¿ª }
+    { å‚æ•°é…ç½®é¡µç­¾æ˜¯å¦å·²æ‰“å¼€ }
     function  ConfigTabOpen: Boolean;
-    { ²ÎÊıÅäÖÃÒ³Ç©µÄĞòºÅ£»Î´´ò¿ªÊ±·µ»Ø -1 }
+    { å‚æ•°é…ç½®é¡µç­¾çš„åºå·ï¼›æœªæ‰“å¼€æ—¶è¿”å› -1 }
     function  ConfigTabIndex: Integer;
-    { ÏÔÊ¾µ±Ç°¼¤»îÒ³Ç©µÄÄÚÈİ }
+    { æ˜¾ç¤ºå½“å‰æ¿€æ´»é¡µç­¾çš„å†…å®¹ }
     procedure ShowActiveTabPage;
-    { ÏÔÊ¾»¶Ó­Ò³Ãæ£¨Ã»ÓĞ¼¤»îµÄÒ³Ç©£© }
+    { æ˜¾ç¤ºæ¬¢è¿é¡µé¢ï¼ˆæ²¡æœ‰æ¿€æ´»çš„é¡µç­¾ï¼‰ }
     procedure ShowWelcomePage;
-    { ´ò¿ª / ¹Ø±Õ²ÎÊıÅäÖÃÒ³Ç© }
+    { æ‰“å¼€ / å…³é—­å‚æ•°é…ç½®é¡µç­¾ }
     procedure ActivateConfigPage;
     procedure CloseConfigTab;
-    { ¼¤»îÖ¸¶¨ĞòºÅµÄÒ³Ç©£¨Ç¿ÖÆ´¥·¢ OnChangeTab£© }
+    { æ¿€æ´»æŒ‡å®šåºå·çš„é¡µç­¾ï¼ˆå¼ºåˆ¶è§¦å‘ OnChangeTabï¼‰ }
     procedure ActivateTabIndex(AIndex: Integer);
-    { »æÖÆ×Ô¶¨Òå°´Å¥ }
+    { ç»˜åˆ¶è‡ªå®šä¹‰æŒ‰é’® }
     procedure DrawTitleBarButton(Sender: TObject; const iIndex: Integer);
-  	{ ¾ÓÖĞÏÔÊ¾ }
+  	{ å±…ä¸­æ˜¾ç¤º }
     procedure CenterTitle;
-  	{¼ì²é DLL ´°ÌåÄ£¿éÊÇ·ñÒÑ¾­´´½¨ÁË }
+  	{æ£€æŸ¥ DLL çª—ä½“æ¨¡å—æ˜¯å¦å·²ç»åˆ›å»ºäº† }
     function CheckExistModule(const strModuleInfo : string) : Boolean;
-  	{ ´´½¨ DLL ´°ÌåÄ£¿é }
+  	{ åˆ›å»º DLL çª—ä½“æ¨¡å— }
     procedure CreateDllForm(const strModuleInfo : string);
-  	{ Ïú»Ù DLL ´°ÌåÄ£¿é }
+  	{ é”€æ¯ DLL çª—ä½“æ¨¡å— }
     procedure FreeDllForm;
     procedure ModuleMenuItemOnClick(Sender: TObject);
-    { ³ÌĞòÍË³öÊ±£¬Ïú»ÙËùÓĞµÄ DLL Ä£¿é }
+    { ç¨‹åºé€€å‡ºæ—¶ï¼Œé”€æ¯æ‰€æœ‰çš„ DLL æ¨¡å— }
     procedure FreeAllDllForm;
-    { ÅäÖÃÒ³Ãæ³õÊ¼»¯ }
+    { é…ç½®é¡µé¢åˆå§‹åŒ– }
     procedure InitConfigPage;
-  	{ Êı¾İ¿âÁ¬½Ó }
+  	{ æ•°æ®åº“è¿æ¥ }
     procedure LinkDataBase;
-    { µ÷ÕûÄ£¿éÎ»ÖÃÊ±£¬ÉÏÒÆ¡¢ÏÂÒÆ°´Å¥µÄ¿ÉÓÃ×´Ì¬ }
+    { è°ƒæ•´æ¨¡å—ä½ç½®æ—¶ï¼Œä¸Šç§»ã€ä¸‹ç§»æŒ‰é’®çš„å¯ç”¨çŠ¶æ€ }
     procedure UpdateModuleMoveButtonState;
-    { Ò³Ç©Ïú»ÙÖ®ºó }
+    { é¡µç­¾é”€æ¯ä¹‹å }
     procedure AfterTabFree;
-    { Ìí¼ÓĞŞ¸Ä EXE}
+    { æ·»åŠ ä¿®æ”¹ EXE}
     procedure AddModuleExe(const iIndex : Integer);
-    { °Ñ 96 DPI ÏÂµÄÉè¼ÆÏñËØ»»Ëã³Éµ±Ç° DPI µÄÏñËØ }
+    { æŠŠ 96 DPI ä¸‹çš„è®¾è®¡åƒç´ æ¢ç®—æˆå½“å‰ DPI çš„åƒç´  }
     function  ScalePx(const AValue: Integer): Integer;
-    { °´µ±Ç°Õ¹¿ª×´Ì¬ + µ±Ç° DPI Ó¦ÓÃÄ£¿éÃæ°å¿í¶È }
+    { æŒ‰å½“å‰å±•å¼€çŠ¶æ€ + å½“å‰ DPI åº”ç”¨æ¨¡å—é¢æ¿å®½åº¦ }
     procedure ApplyModulePanelWidth;
-    { ÉèÖÃÄ£¿éÃæ°åµÄÕ¹¿ª / ÕÛµş }
+    { è®¾ç½®æ¨¡å—é¢æ¿çš„å±•å¼€ / æŠ˜å  }
     procedure SetModuleExpanded(const AValue: Boolean);
-    { ÖØËãÒ³Ç©ÌõÓÒ²àÒªÎª±êÌâÀ¸°´Å¥Ô¤ÁôµÄ¿í¶È }
+    { æ¨¡å—åˆ—è¡¨å±•å¼€ / æŠ˜å åŠ¨ç”» }
+    procedure AnimateModulePanel(const ATargetWidth: Integer);
+    procedure StopModuleAnimation;
+    procedure FinishModuleAnimation;
+    { åŠ¨ç”»æœŸé—´ä¿æŒæ¨¡å—åˆ—è¡¨å®½åº¦å›ºå®šå¹¶è£åˆ‡æ˜¾ç¤ºï¼Œé¿å…å‡ºç°æ¨ªå‘æ»šåŠ¨æ¡ }
+    procedure BeginModuleAnimLayout(const AContentWidth: Integer);
+    procedure EndModuleAnimLayout;
+    { é‡ç®—é¡µç­¾æ¡å³ä¾§è¦ä¸ºæ ‡é¢˜æ æŒ‰é’®é¢„ç•™çš„å®½åº¦ }
     procedure UpdateTabViewRightMargin;
-    { ÆÁÄ» DPI ±ä»¯Ö®ºóÖØĞÂ¶ÔÆë°´ÏñËØĞ´ËÀµÄ¿í¶È }
+    { å±å¹• DPI å˜åŒ–ä¹‹åé‡æ–°å¯¹é½æŒ‰åƒç´ å†™æ­»çš„å®½åº¦ }
     procedure FormAfterMonitorDpiChanged(Sender: TObject; OldDPI, NewDPI: Integer);
-    { RzTabs µÄÒ³Ç©³ß´ç²»Ëæ DPI Ëõ·Å£¬°´µ±Ç° DPI ÖØĞÂ»»Ëã }
+    { RzTabs çš„é¡µç­¾å°ºå¯¸ä¸éš DPI ç¼©æ”¾ï¼ŒæŒ‰å½“å‰ DPI é‡æ–°æ¢ç®— }
     procedure ApplyTabControlSize(APageControl: TRzPageControl; const ADesignWidth, ADesignHeight: Integer);
-    { ÖØËãÅäÖÃÒ³ÀïÈı¸ö RzPageControl µÄÒ³Ç©³ß´ç }
+    { é‡ç®—é…ç½®é¡µé‡Œä¸‰ä¸ª RzPageControl çš„é¡µç­¾å°ºå¯¸ }
     procedure ApplyConfigTabSizes;
   protected
-    { »æÖÆ·Ç¿Í»§Çø }
+    { ç»˜åˆ¶éå®¢æˆ·åŒº }
     procedure WMNCACTIVE(var msg: TWMNCActivate); message WM_NCACTIVATE;
-    { Ïú»ÙËùÓĞµÄ DLL Form Ä£¿é }
+    { é”€æ¯æ‰€æœ‰çš„ DLL Form æ¨¡å— }
     procedure WMFREEALLDLLFORM(var msg: TMessage); message WM_FREEALLDLLFORM;
   end;
 
@@ -222,19 +237,19 @@ uses uDllDelphi, uDllExe, uDllVCDLG;
 {$R *.dfm}
 {$I config.inc}
 
-{ Ê¹ÓÃ¶¨Ê±Æ÷£¬±ÜÃâ½çÃæ³õÊ¼»¯Ê±½çÃæµÄÉÁË¸£»´°¿ÚÄ¬ÈÏ×îĞ¡»¯£¬³õÊ¼»¯Íê³Éºó×î´ó»¯ÏÔÊ¾ }
+{ ä½¿ç”¨å®šæ—¶å™¨ï¼Œé¿å…ç•Œé¢åˆå§‹åŒ–æ—¶ç•Œé¢çš„é—ªçƒï¼›çª—å£é»˜è®¤æœ€å°åŒ–ï¼Œåˆå§‹åŒ–å®Œæˆåæœ€å¤§åŒ–æ˜¾ç¤º }
 procedure TfrmMain.tmrStartTimer(Sender: TObject);
 begin
   tmrStart.Enabled      := False;
   FbExit                := False;
-  var strTitle          := '»¶Ó­Ê¹ÓÃ' + GetTitleText;
+  var strTitle          := 'æ¬¢è¿ä½¿ç”¨' + GetTitleText;
   Caption               := strTitle;
   Application.Title     := strTitle;
   lblTitle.Caption      := strTitle;
   trycnModule.Hint      := strTitle;
   CustomTitleBar.Height := ScalePx(cTitleBarHeight);
   lblTime.Caption       := GetCurrentTime;
-  lblLoginUser.Caption  := IfThen(Hint.IsEmpty, '', 'µ±Ç°µÇÂ¼ÓÃ»§£º' + Hint);
+  lblLoginUser.Caption  := IfThen(Hint.IsEmpty, '', 'å½“å‰ç™»å½•ç”¨æˆ·ï¼š' + Hint);
   CenterTitle;
   AddDllDirectory(PChar(ExtractFilePath(ParamStr(0)) + c_strPlugIns));
 
@@ -245,7 +260,7 @@ begin
   UpdateTabViewRightMargin;
   ApplyConfigTabSizes;
 
-  { ¼ÓÔØÄ£¿éÁĞ±í }
+  { åŠ è½½æ¨¡å—åˆ—è¡¨ }
   var strMouduleFileName := ChangeFileExt(ParamStr(0), '.dat');
   if FileExists(strMouduleFileName) then
   begin
@@ -266,14 +281,14 @@ begin
   if tvModule.Items.Count > 0 then tvModule.Selected := tvModule.Items[0];
   LoadModuleToPopMenu(tvModule, pmModule, ModuleMenuItemOnClick);
 
-  { ÅäÖÃÒ³Ãæ³õÊ¼»¯ }
+  { é…ç½®é¡µé¢åˆå§‹åŒ– }
   InitConfigPage;
 
-  { ³ÌĞò³õÊ¼»¯Íê±Ï£¬×î´ó»¯ÏÔÊ¾´°Ìå }
+  { ç¨‹åºåˆå§‹åŒ–å®Œæ¯•ï¼Œæœ€å¤§åŒ–æ˜¾ç¤ºçª—ä½“ }
   WindowState := TWindowState.wsMaximized;
 end;
 
-{ ÅäÖÃÒ³Ãæ³õÊ¼»¯ }
+{ é…ç½®é¡µé¢åˆå§‹åŒ– }
 procedure TfrmMain.InitConfigPage;
 begin
   rzpgcntrlConfig.ActivePageIndex                  := 3;
@@ -290,34 +305,105 @@ end;
 
 procedure TfrmMain.btnExpandClick(Sender: TObject);
 begin
-  tvModule.Visible := False;  { ÏÈÒş²Ø£¬±ÜÃâÕÛµşÊ±Ê÷ÄÚÈİ±»¼·Ñ¹ÖØ»æ }
   SetModuleExpanded(not FModuleExpanded);
-  OnResize(nil);
 end;
 
-{ °Ñ 96 DPI ÏÂµÄÉè¼ÆÏñËØ»»Ëã³Éµ±Ç° DPI µÄÏñËØ }
+{ æŠŠ 96 DPI ä¸‹çš„è®¾è®¡åƒç´ æ¢ç®—æˆå½“å‰ DPI çš„åƒç´  }
 function TfrmMain.ScalePx(const AValue: Integer): Integer;
 begin
   Result := IfThen(pnlModule <> nil, pnlModule.ScaleValue(AValue), AValue);
 end;
 
-{ °´µ±Ç°Õ¹¿ª×´Ì¬ + µ±Ç° DPI Ó¦ÓÃÄ£¿éÃæ°å¿í¶È }
+{ æŒ‰å½“å‰å±•å¼€çŠ¶æ€ + å½“å‰ DPI åº”ç”¨æ¨¡å—é¢æ¿å®½åº¦ }
 procedure TfrmMain.ApplyModulePanelWidth;
 begin
   if pnlModule = nil then Exit;
   pnlModule.Width := ScalePx(IfThen(FModuleExpanded, c_intModuleMaxWidth, c_intModuleMinWidth));
 end;
 
-{ ÉèÖÃÄ£¿éÃæ°åµÄÕ¹¿ª / ÕÛµş }
+{ è®¾ç½®æ¨¡å—é¢æ¿çš„å±•å¼€ / æŠ˜å  }
 procedure TfrmMain.SetModuleExpanded(const AValue: Boolean);
 begin
-  FModuleExpanded  := AValue;
-  ApplyModulePanelWidth;
-  tvModule.Visible := FModuleExpanded;
-  btnExpand.Hint   := IfThen(FModuleExpanded, c_strExpandHint, c_strCollapHint);
+  FModuleExpanded := AValue;
+  btnExpand.Hint  := IfThen(FModuleExpanded, c_strExpandHint, c_strCollapHint);
+  AnimateModulePanel(ScalePx(IfThen(FModuleExpanded, c_intModuleMaxWidth, c_intModuleMinWidth)));
 end;
 
-{ ÖØËãÒ³Ç©ÌõÓÒ²àÒªÎª±êÌâÀ¸°´Å¥Ô¤ÁôµÄ¿í¶È£ºÏµÍ³°´Å¥¿í¶ÈÈ¡ DWM µÄÊµ¼ÊÖµ£¨ÎïÀíÏñËØ£©£¬Á½¸ö×Ô¶¨Òå°´Å¥°´µ±Ç° DPI »»Ëã }
+{ å¯åŠ¨æ¨¡å—åˆ—è¡¨å®½åº¦åŠ¨ç”»ï¼›åŠ¨ç”»ä¸­é€”å†æ¬¡è§¦å‘æ—¶ä»å½“å‰å®½åº¦å¹³æ»‘è½¬å‘æ–°ç›®æ ‡ }
+procedure TfrmMain.AnimateModulePanel(const ATargetWidth: Integer);
+begin
+  if pnlModule = nil then Exit;
+  if pnlModule.Width = ATargetWidth then
+  begin
+    StopModuleAnimation;
+    tvModule.Visible := FModuleExpanded;
+    Exit;
+  end;
+
+  BeginModuleAnimLayout(ScalePx(c_intModuleMaxWidth));
+  if FModuleExpanded then tvModule.Visible := True;
+  FExpandAnimFrom := pnlModule.Width;
+  FExpandAnimTo   := ATargetWidth;
+  FExpandAnimTick := GetTickCount64;
+  if FExpandAnimating then Exit;
+  FExpandAnimating  := True;
+  tmrExpand.Enabled := True;
+end;
+
+{ åœæ­¢å®½åº¦åŠ¨ç”»ï¼ˆä¸æ”¹å˜å½“å‰å®½åº¦ï¼‰ }
+procedure TfrmMain.StopModuleAnimation;
+begin
+  if not FExpandAnimating then Exit;
+  FExpandAnimating  := False;
+  tmrExpand.Enabled := False;
+  EndModuleAnimLayout;
+end;
+
+{ åŠ¨ç”»æœŸé—´å›ºå®šæ¨¡å—åˆ—è¡¨ä¸ºå±•å¼€å®½åº¦ï¼Œç”± pnlModule è£åˆ‡ï¼Œé¿å…æ ‘å†…å®¹è¢«å‹ç¼©æ—¶é—ªç°æ¨ªå‘æ»šåŠ¨æ¡ }
+procedure TfrmMain.BeginModuleAnimLayout(const AContentWidth: Integer);
+begin
+  if FModuleAnimLayout then Exit;
+  FModuleAnimLayout   := True;
+  tvModule.Align      := TAlign.alNone;
+  tvModule.SetBounds(0, 0, AContentWidth, pnlModule.ClientHeight);
+end;
+
+procedure TfrmMain.EndModuleAnimLayout;
+begin
+  if not FModuleAnimLayout then Exit;
+  FModuleAnimLayout   := False;
+  tvModule.Align      := TAlign.alClient;
+end;
+
+{ åŠ¨ç”»ç»“æŸï¼šå¯¹é½ç›®æ ‡å®½åº¦å¹¶åŒæ­¥å†…å®¹å¯è§æ€§ }
+procedure TfrmMain.FinishModuleAnimation;
+begin
+  { å…ˆå¯¹é½ç›®æ ‡å®½åº¦ï¼šæŠ˜å æ—¶å…ˆéšè—å†æ¢å¤å¸ƒå±€ï¼Œé¿å…æ¢å¤ alClient çš„ç¬é—´é—ªç°æ¨ªå‘æ»šåŠ¨æ¡ }
+  pnlModule.Width := FExpandAnimTo;
+  if not FModuleExpanded then tvModule.Visible := False;
+  StopModuleAnimation;
+  tvModule.Visible := FModuleExpanded;
+  OnResize(nil);
+end;
+
+procedure TfrmMain.tmrExpandTimer(Sender: TObject);
+begin
+  if not FExpandAnimating then Exit;
+  var LProgress := (GetTickCount64 - FExpandAnimTick) / cAnimDurationDefault;
+  if LProgress >= 1 then
+  begin
+    FinishModuleAnimation;
+    Exit;
+  end;
+
+  var LWidth := EaseInt(FExpandAnimFrom, FExpandAnimTo, aeEaseInOutCubic, LProgress);
+  if LWidth = pnlModule.Width then Exit;
+  pnlModule.Width := LWidth;
+  if FModuleAnimLayout then tvModule.Height := pnlModule.ClientHeight;
+  OnResize(nil);
+end;
+
+{ é‡ç®—é¡µç­¾æ¡å³ä¾§è¦ä¸ºæ ‡é¢˜æ æŒ‰é’®é¢„ç•™çš„å®½åº¦ï¼šç³»ç»ŸæŒ‰é’®å®½åº¦å– DWM çš„å®é™…å€¼ï¼ˆç‰©ç†åƒç´ ï¼‰ï¼Œä¸¤ä¸ªè‡ªå®šä¹‰æŒ‰é’®æŒ‰å½“å‰ DPI æ¢ç®— }
 procedure TfrmMain.UpdateTabViewRightMargin;
 var
   LReserved: Integer;
@@ -330,16 +416,19 @@ begin
   if pgModule.Margins.Right <> LReserved then pgModule.Margins.Right := LReserved;
 end;
 
-{ ÆÁÄ» DPI ±ä»¯Ö®ºó£ºVCL ÒÑ°´±ÈÀıËõ·ÅÁË¿Ø¼ş£¬ÕâÀï°Ñ°´ÏñËØĞ´ËÀµÄ¿í¶ÈÔÙ¶ÔÆëÒ»´Î }
+{ å±å¹• DPI å˜åŒ–ä¹‹åï¼šVCL å·²æŒ‰æ¯”ä¾‹ç¼©æ”¾äº†æ§ä»¶ï¼Œè¿™é‡ŒæŠŠæŒ‰åƒç´ å†™æ­»çš„å®½åº¦å†å¯¹é½ä¸€æ¬¡ }
 procedure TfrmMain.FormAfterMonitorDpiChanged(Sender: TObject; OldDPI, NewDPI: Integer);
 begin
+  if not FModuleExpanded then tvModule.Visible := False;
+  StopModuleAnimation;
   ApplyModulePanelWidth;
+  tvModule.Visible := FModuleExpanded;
   UpdateTabViewRightMargin;
   ApplyConfigTabSizes;
 end;
 
-{ RzTabs µÄ TabWidth / TabHeight ÊÇ¹Ì¶¨ÏñËØ£¬×é¼ş±¾Éí²»²ÎÓë DPI Ëõ·Å£¬
-  ÕâÀï°´µ±Ç° DPI ÖØĞÂ»»Ëã£»·ñÔò 150% ÏÂ×ÖÌå·Å´óÁËÒ³Ç©È´Ã»±ä¿í£¬×Ö·û»á±»²Ãµô }
+{ RzTabs çš„ TabWidth / TabHeight æ˜¯å›ºå®šåƒç´ ï¼Œç»„ä»¶æœ¬èº«ä¸å‚ä¸ DPI ç¼©æ”¾ï¼Œ
+  è¿™é‡ŒæŒ‰å½“å‰ DPI é‡æ–°æ¢ç®—ï¼›å¦åˆ™ 150% ä¸‹å­—ä½“æ”¾å¤§äº†é¡µç­¾å´æ²¡å˜å®½ï¼Œå­—ç¬¦ä¼šè¢«è£æ‰ }
 procedure TfrmMain.ApplyTabControlSize(APageControl: TRzPageControl;
   const ADesignWidth, ADesignHeight: Integer);
 var
@@ -350,14 +439,14 @@ begin
   LWidth  := ScalePx(ADesignWidth);
   LHeight := ScalePx(ADesignHeight);
 
-  { ¸³Öµ»á´¥·¢ Rebuild£¬ÖµÃ»±ä¾Í²»Òª¶¯ }
+  { èµ‹å€¼ä¼šè§¦å‘ Rebuildï¼Œå€¼æ²¡å˜å°±ä¸è¦åŠ¨ }
   if APageControl.TabWidth <> LWidth then
     APageControl.TabWidth := LWidth;
   if APageControl.TabHeight <> LHeight then
     APageControl.TabHeight := LHeight;
 end;
 
-{ ÅäÖÃÒ³ÀïÈı¸ö RzPageControl µÄÒ³Ç©£¬¶¼ÊÇ 96 DPI ÏÂ°´ 200 ÏñËØ¿íÉè¼ÆµÄ }
+{ é…ç½®é¡µé‡Œä¸‰ä¸ª RzPageControl çš„é¡µç­¾ï¼Œéƒ½æ˜¯ 96 DPI ä¸‹æŒ‰ 200 åƒç´ å®½è®¾è®¡çš„ }
 procedure TfrmMain.ApplyConfigTabSizes;
 begin
   ApplyTabControlSize(rzpgcntrlConfig, c_intTabWidth, c_intTabHeightConfig);
@@ -369,7 +458,7 @@ procedure TfrmMain.btnExpandMouseDown(Sender: TObject; Button: TMouseButton; Shi
 begin
   if Button = TMouseButton.mbRight then
   begin
-    if (pmModule.Items.Count > 0) and (SameText(pmModule.Items[0].Caption, 'ÏÔÊ¾')) then
+    if (pmModule.Items.Count > 0) and (SameText(pmModule.Items[0].Caption, 'æ˜¾ç¤º')) then
     begin
       pmModule.Items[0].Visible := False;
       pmModule.Items[1].Visible := False;
@@ -380,7 +469,7 @@ begin
   end;
 end;
 
-{ ¾ÓÖĞÏÔÊ¾ }
+{ å±…ä¸­æ˜¾ç¤º }
 procedure TfrmMain.CenterTitle;
 begin
   lblTitle.Left     := (lblTitle.Parent.Width - lblTitle.Width) div 2;
@@ -391,7 +480,7 @@ begin
   lblLoginUser.Left := lblTitle.Left + lblTitle.Width  - lblLoginUser.Width;
 end;
 
-{ »æÖÆ×Ô¶¨Òå°´Å¥ }
+{ ç»˜åˆ¶è‡ªå®šä¹‰æŒ‰é’® }
 procedure TfrmMain.DrawTitleBarButton(Sender: TObject; const iIndex: Integer);
 begin
   var SysButton := TSystemTitleBarButton(Sender);
@@ -400,7 +489,7 @@ begin
   imlToolImages.Draw(SysButton.Canvas, X, Y, iIndex);
 end;
 
-{ ´°Ìå¹Ø±ÕÊ±£¬Ïú»ÙËùÓĞµÄ DLL ´°ÌåÄ£¿é }
+{ çª—ä½“å…³é—­æ—¶ï¼Œé”€æ¯æ‰€æœ‰çš„ DLL çª—ä½“æ¨¡å— }
 procedure TfrmMain.FormClose(Sender: TObject; var Action: TCloseAction);
 begin
   if not FbExit then
@@ -435,10 +524,10 @@ begin
   var hDllForm := LPage.DisabledIndex;
   if hDllForm = -1 then Exit;
 
-  { Ö»Í¬²½ÕæÕı¹ÒÔÚ±¾Ò³Ç©ÉÏµÄ´°¿Ú£»Ç¶ÈëÊ§°ÜÊ±´°¿Ú»á×÷Îª¶ÀÁ¢´°¿ÚÔËĞĞ£¬²»ÄÜ°´Ò³Ç©³ß´çÈ¥Å²Ëü }
+  { åªåŒæ­¥çœŸæ­£æŒ‚åœ¨æœ¬é¡µç­¾ä¸Šçš„çª—å£ï¼›åµŒå…¥å¤±è´¥æ—¶çª—å£ä¼šä½œä¸ºç‹¬ç«‹çª—å£è¿è¡Œï¼Œä¸èƒ½æŒ‰é¡µç­¾å°ºå¯¸å»æŒªå®ƒ }
   if GetAncestor(hDllForm, GA_PARENT) <> LPage.Handle then Exit;
 
-  { DLL ´°Ìå×î´ó»¯£»ÅĞ¶Ï´°Ìå´óĞ¡ÊÇ·ñ·¢Éú¸Ä±ä£¬Èç¹û·¢Éú¸Ä±ä£¬Ë¢ĞÂ½çÃæ´óĞ¡£¬·ñÔò²»Ë¢ĞÂ¡£Ä¿µÄÊÇ¼õÉÙ½çÃæÉÁË¸ }
+  { DLL çª—ä½“æœ€å¤§åŒ–ï¼›åˆ¤æ–­çª—ä½“å¤§å°æ˜¯å¦å‘ç”Ÿæ”¹å˜ï¼Œå¦‚æœå‘ç”Ÿæ”¹å˜ï¼Œåˆ·æ–°ç•Œé¢å¤§å°ï¼Œå¦åˆ™ä¸åˆ·æ–°ã€‚ç›®çš„æ˜¯å‡å°‘ç•Œé¢é—ªçƒ }
   GetWindowRect(LPage.Handle, rt1);
   GetWindowRect(hDllForm, rt2);
   if rt1 <> rt2 then SetWindowPos(hDllForm, 0, 0, 0, LPage.ClientWidth, LPage.ClientHeight, SWP_NOZORDER + SWP_NOACTIVATE);
@@ -486,16 +575,16 @@ end;
 
 procedure TfrmMain.tlbrpnl1CustomButtons0Click(Sender: TObject);
 begin
-  if tvModule.Visible then btnExpandClick(nil);
+  if FModuleExpanded then btnExpandClick(nil);
   ActivateConfigPage;
 end;
 
 procedure TfrmMain.tlbrpnl1CustomButtons1Click(Sender: TObject);
 begin
-  if not SameText(pmModule.Items[0].Caption, 'ÏÔÊ¾') then
+  if not SameText(pmModule.Items[0].Caption, 'æ˜¾ç¤º') then
   begin
     var mmItem1     := TMenuItem.Create(Self);
-    mmItem1.Caption := 'ÏÔÊ¾';
+    mmItem1.Caption := 'æ˜¾ç¤º';
     mmItem1.OnClick := mniShowClick;
     pmModule.Items.Insert(0, mmItem1);
 
@@ -508,7 +597,7 @@ begin
     pmModule.Items.Add(mmItem3);
 
     var mmItem4     := TMenuItem.Create(Self);
-    mmItem4.Caption := 'ÍË³ö';
+    mmItem4.Caption := 'é€€å‡º';
     mmItem4.OnClick := mniExitClick;
     pmModule.Items.Add(mmItem4);
   end
@@ -525,7 +614,7 @@ begin
   trycnModule.Visible := True;
 end;
 
-{ Ïú»ÙËùÓĞµÄ DLL Form Ä£¿é }
+{ é”€æ¯æ‰€æœ‰çš„ DLL Form æ¨¡å— }
 procedure TfrmMain.WMFREEALLDLLFORM(var msg: TMessage);
 begin
   FreeAllDllForm;
@@ -533,18 +622,18 @@ begin
   Close;
 end;
 
-{ ³ÌĞòÍË³öÊ±£¬Ïú»ÙËùÓĞµÄ DLL Ä£¿é }
+{ ç¨‹åºé€€å‡ºæ—¶ï¼Œé”€æ¯æ‰€æœ‰çš„ DLL æ¨¡å— }
 procedure TfrmMain.FreeAllDllForm;
 begin
   for var I := 0 to pgModule.Tabs.Count - 1 do
   begin
-    ActivateTabIndex(I); // ÉèÖÃ¼¤»îÒ³Ãæ
-    DelayTime(100);      // µÈ´ıÒ³Ç©ÇĞ»»Íê³É
-    FreeDllForm;         // Ïú»Ù¼¤»îÒ³Ãæ DLL Form Ä£¿é
+    ActivateTabIndex(I); // è®¾ç½®æ¿€æ´»é¡µé¢
+    DelayTime(100);      // ç­‰å¾…é¡µç­¾åˆ‡æ¢å®Œæˆ
+    FreeDllForm;         // é”€æ¯æ¿€æ´»é¡µé¢ DLL Form æ¨¡å—
   end;
 end;
 
-{ Ïú»Ù DLL ´°ÌåÄ£¿é }
+{ é”€æ¯ DLL çª—ä½“æ¨¡å— }
 procedure TfrmMain.FreeDllForm;
 begin
   var LPage := ActivePage;
@@ -553,7 +642,7 @@ begin
   if Trim(strInfo).IsEmpty then Exit;
   if tvModule.Selected = nil then Exit;
   
-  FLogger.Log('Ïú»ÙÄ£¿é£º' + tvModule.Selected.Text + '(' + strInfo.Split([';'])[0] + ')'); 
+  FLogger.Log('é”€æ¯æ¨¡å—ï¼š' + tvModule.Selected.Text + '(' + strInfo.Split([';'])[0] + ')'); 
   var lsDll := TLangStyle(StrToInt(strInfo.Split([';'])[1]));
   case lsDll of
     lsDelphi: FreeDelphiFormDll;
@@ -587,7 +676,7 @@ begin
   end;
 end;
 
-{ µ±Ç°¼¤»îµÄÒ³Ç©ÄÚÈİÈİÆ÷ }
+{ å½“å‰æ¿€æ´»çš„é¡µç­¾å†…å®¹å®¹å™¨ }
 function TfrmMain.ActivePage: TTabPage;
 begin
   Result := nil;
@@ -596,14 +685,14 @@ begin
   if LControl is TTabPage then Result := TTabPage(LControl);
 end;
 
-{ Ä£¿éÒ³Ç©ÊıÁ¿£¨²»º¬²ÎÊıÅäÖÃÒ³Ç©£© }
+{ æ¨¡å—é¡µç­¾æ•°é‡ï¼ˆä¸å«å‚æ•°é…ç½®é¡µç­¾ï¼‰ }
 function TfrmMain.ModuleTabCount: Integer;
 begin
   Result := pgModule.Tabs.Count;
   if ConfigTabOpen then Dec(Result);
 end;
 
-{ ²ÎÊıÅäÖÃÒ³Ç©µÄĞòºÅ£»Î´´ò¿ªÊ±·µ»Ø -1 }
+{ å‚æ•°é…ç½®é¡µç­¾çš„åºå·ï¼›æœªæ‰“å¼€æ—¶è¿”å› -1 }
 function TfrmMain.ConfigTabIndex: Integer;
 begin
   Result := -1;
@@ -611,20 +700,20 @@ begin
     if pgModule.Tabs[I].Control = pnlConfig then Exit(I);
 end;
 
-{ ²ÎÊıÅäÖÃÒ³Ç©ÊÇ·ñÒÑ´ò¿ª }
+{ å‚æ•°é…ç½®é¡µç­¾æ˜¯å¦å·²æ‰“å¼€ }
 function TfrmMain.ConfigTabOpen: Boolean;
 begin
   Result := ConfigTabIndex >= 0;
 end;
 
-{ ÏÔÊ¾µ±Ç°¼¤»îÒ³Ç©µÄÄÚÈİ }
+{ æ˜¾ç¤ºå½“å‰æ¿€æ´»é¡µç­¾çš„å†…å®¹ }
 procedure TfrmMain.ShowActiveTabPage;
 begin
   pgModule.ShowPage(pgModule.ActiveTab);
   if pgModule.ActiveTab <> nil then pnlWelcome.Visible := False;
 end;
 
-{ ÏÔÊ¾»¶Ó­Ò³Ãæ£¨Ã»ÓĞ¼¤»îµÄÒ³Ç©£© }
+{ æ˜¾ç¤ºæ¬¢è¿é¡µé¢ï¼ˆæ²¡æœ‰æ¿€æ´»çš„é¡µç­¾ï¼‰ }
 procedure TfrmMain.ShowWelcomePage;
 begin
   pgModule.ShowPage(nil);
@@ -633,7 +722,7 @@ begin
   Resize;
 end;
 
-{ ¼¤»îÖ¸¶¨ĞòºÅµÄÒ³Ç©£¨Ç¿ÖÆ´¥·¢ OnChangeTab£© }
+{ æ¿€æ´»æŒ‡å®šåºå·çš„é¡µç­¾ï¼ˆå¼ºåˆ¶è§¦å‘ OnChangeTabï¼‰ }
 procedure TfrmMain.ActivateTabIndex(AIndex: Integer);
 begin
   if (AIndex < 0) or (AIndex >= pgModule.Tabs.Count) then Exit;
@@ -641,22 +730,22 @@ begin
   pgModule.TabIndex := AIndex;
 end;
 
-{ ´ò¿ª²ÎÊıÅäÖÃÒ³Ç© }
+{ æ‰“å¼€å‚æ•°é…ç½®é¡µç­¾ }
 procedure TfrmMain.ActivateConfigPage;
 begin
   ApplyConfigTabSizes;
 
   if not ConfigTabOpen then
   begin
-    var LTab := pgModule.AddTabPage(pnlConfig, 'Config / ÅäÖÃ', -1);
+    var LTab := pgModule.AddTabPage(pnlConfig, 'Config / é…ç½®', -1);
     LTab.Tag   := 1;
-    { ²ÎÊıÅäÖÃÒ³Ç©¹Ì¶¨ÔÚ×î×ó±ß }
+    { å‚æ•°é…ç½®é¡µç­¾å›ºå®šåœ¨æœ€å·¦è¾¹ }
     LTab.Index := 0;
   end;
   ActivateTabIndex(ConfigTabIndex);
 end;
 
-{ ¹Ø±Õ²ÎÊıÅäÖÃÒ³Ç©£¨Ö»Òş²Ø£¬²»Ïú»ÙÄÚÈİ£© }
+{ å…³é—­å‚æ•°é…ç½®é¡µç­¾ï¼ˆåªéšè—ï¼Œä¸é”€æ¯å†…å®¹ï¼‰ }
 procedure TfrmMain.CloseConfigTab;
 var
   LIndex: Integer;
@@ -671,12 +760,12 @@ begin
     ActivateTabIndex(pgModule.Tabs.Count - 1)
   else
   begin
-    if not tvModule.Visible then btnExpandClick(nil);
+    if not FModuleExpanded then btnExpandClick(nil);
     ShowWelcomePage;
   end;
 end;
 
-{ Ò³Ç©Ïú»ÙÖ®ºó }
+{ é¡µç­¾é”€æ¯ä¹‹å }
 procedure TfrmMain.AfterTabFree;
 begin
   if ModuleTabCount > 0 then Exit;
@@ -685,14 +774,14 @@ begin
     ActivateTabIndex(ConfigTabIndex)
   else
   begin
-    if not tvModule.Visible then btnExpandClick(nil);
+    if not FModuleExpanded then btnExpandClick(nil);
     ShowWelcomePage;
   end;
 end;
 
 procedure TfrmMain.pgModuleCloseTab(Sender: TObject; ATab: TTabViewTab; var ACanClose: Boolean);
 begin
-  { ÅäÖÃÒ³Ç©²»ÔÊĞíÏú»Ù£¬Ö»Òş²Ø }
+  { é…ç½®é¡µç­¾ä¸å…è®¸é”€æ¯ï¼Œåªéšè— }
   if ATab.Control = pnlConfig then
   begin
     ACanClose := False;
@@ -700,14 +789,14 @@ begin
     Exit;
   end;
 
-  { ¹Ø±ÕµÄ²»ÊÇµ±Ç°¼¤»îÒ³Ç©Ê±£¬ÏÈ¼¤»îËü£¬È·±£Ïú»ÙµÄÊÇ¶ÔÓ¦µÄ DLL ´°Ìå }
+  { å…³é—­çš„ä¸æ˜¯å½“å‰æ¿€æ´»é¡µç­¾æ—¶ï¼Œå…ˆæ¿€æ´»å®ƒï¼Œç¡®ä¿é”€æ¯çš„æ˜¯å¯¹åº”çš„ DLL çª—ä½“ }
   if (ATab <> pgModule.ActiveTab) and (ATab.Index >= 0) then
     ActivateTabIndex(ATab.Index);
 
-  { Ïú»Ù¼¤»îÒ³Ãæ DLLForm Ä£¿é }
+  { é”€æ¯æ¿€æ´»é¡µé¢ DLLForm æ¨¡å— }
   FreeDllForm;
 
-  { Ïú»ÙÒ³Ç©µÄÄÚÈİÈİÆ÷£¨Ò³Ç©±¾ÉíÓÉ TTabView Ïú»Ù£© }
+  { é”€æ¯é¡µç­¾çš„å†…å®¹å®¹å™¨ï¼ˆé¡µç­¾æœ¬èº«ç”± TTabView é”€æ¯ï¼‰ }
   if ATab.Control is TTabPage then
   begin
     var LPage := TTabPage(ATab.Control);
@@ -715,14 +804,14 @@ begin
     LPage.Free;
   end;
 
-  { Ïú»ÙÒ³Ç© }
+  { é”€æ¯é¡µç­¾ }
   ACanClose := True;
 
-  { ÑÓ³Ùµ½ÏûÏ¢¶ÓÁĞÖĞÖ´ĞĞ£¬²»×è°­Ò³Ç©µÄÏú»Ù£»µÈ´ıÒ³Ç©Ïú»ÙÍê±Ï }
+  { å»¶è¿Ÿåˆ°æ¶ˆæ¯é˜Ÿåˆ—ä¸­æ‰§è¡Œï¼Œä¸é˜»ç¢é¡µç­¾çš„é”€æ¯ï¼›ç­‰å¾…é¡µç­¾é”€æ¯å®Œæ¯• }
   TThread.ForceQueue(nil, procedure begin AfterTabFree; end);
 end;
 
-{¼ì²é DLL ´°ÌåÄ£¿éÊÇ·ñÒÑ¾­´´½¨ÁË }
+{æ£€æŸ¥ DLL çª—ä½“æ¨¡å—æ˜¯å¦å·²ç»åˆ›å»ºäº† }
 function TfrmMain.CheckExistModule(const strModuleInfo: string): Boolean;
 begin
   Result := False;
@@ -748,28 +837,28 @@ begin
   CreateDllForm(strModuleInfo);
 end;
 
-{ ´´½¨ DLL ´°ÌåÄ£¿é }
+{ åˆ›å»º DLL çª—ä½“æ¨¡å— }
 procedure TfrmMain.CreateDllForm(const strModuleInfo: string);
 begin
   var strArrInfo     := strModuleInfo.Split([';']);
   var lsDll          := TLangStyle(StrToInt(strArrInfo[1]));
   var strDllFileName := Ifthen(lsDll = lsEXE, WhereIs(strArrInfo[0]), ExtractFilePath(ParamStr(0)) + c_strPlugins + strArrInfo[0]);
 
-  if tvModule.Visible then
+  if FModuleExpanded then
   begin
     btnExpandClick(nil);
-    DelayTime(100);
+    DelayTime(cAnimDurationDefault);
   end;
 
   var LPage           := TTabPage.Create(pnlPages);
   LPage.Parent        := pnlPages;
   LPage.Caption       := strArrInfo[2].Substring(strArrInfo[2].LastIndexOf('/') + 1);
-  LPage.Hint          := strModuleInfo;                        // ÅĞ¶ÏÄ£¿éÊÇ·ñÒÑ¾­´´½¨Ê±Ê¹ÓÃ£»
-  LPage.Tag           := tvModule.Selected.ExpandedImageIndex; // ²Ëµ¥ºÍÄ£¿éÁĞ±í¹ØÁªÊ±Ê¹ÓÃ£»
-  LPage.DisabledIndex := -1;                                   // ´æ·Å DLL Ä£¿éÖ÷´°Ìå¾ä±ú£»ÔİÊ±ÖÃÎª -1£»
+  LPage.Hint          := strModuleInfo;                        // åˆ¤æ–­æ¨¡å—æ˜¯å¦å·²ç»åˆ›å»ºæ—¶ä½¿ç”¨ï¼›
+  LPage.Tag           := tvModule.Selected.ExpandedImageIndex; // èœå•å’Œæ¨¡å—åˆ—è¡¨å…³è”æ—¶ä½¿ç”¨ï¼›
+  LPage.DisabledIndex := -1;                                   // å­˜æ”¾ DLL æ¨¡å—ä¸»çª—ä½“å¥æŸ„ï¼›æš‚æ—¶ç½®ä¸º -1ï¼›
   pgModule.AddTabPage(LPage, LPage.Caption, -1);
 
-  FLogger.Log('ÔËĞĞÄ£¿é£º' + tvModule.Selected.Text + '(' + strArrInfo[0] + ')'); 
+  FLogger.Log('è¿è¡Œæ¨¡å—ï¼š' + tvModule.Selected.Text + '(' + strArrInfo[0] + ')'); 
   case lsDll of
     lsDelphi: CreateDelphiFormDll(strDllFileName);
     lsEXE   : CreateEXEForm(strDllFileName);

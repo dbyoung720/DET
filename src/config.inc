@@ -189,7 +189,7 @@ begin
       Exit;
     end;
 
-    if tvModule.Visible then btnExpandClick(nil);
+    if FModuleExpanded then btnExpandClick(nil);
     CopyTreeView(tvModule, tvModuleSort);
 
     Winapi.Windows.SetFocus(tvModuleSort.Handle);
