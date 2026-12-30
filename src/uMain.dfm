@@ -240,8 +240,6 @@
       ShowBottomLine = False
       OnChangeTab = pgModuleChange
       OnCloseTab = pgModuleCloseTab
-      OnTabFloat = pgModuleTabFloat
-      OnTabDockBack = pgModuleTabDockBack
     end
   end
   object pnlModule: TPanel

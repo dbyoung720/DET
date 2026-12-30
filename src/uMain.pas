@@ -591,6 +591,8 @@ end;
 
 procedure TfrmMain.FormCreate(Sender: TObject);
 begin
+  pgModule.OnTabFloat   := pgModuleTabFloat;
+  pgModule.OnTabDockBack:= pgModuleTabDockBack;
   Constraints.MinHeight := 900;
   Constraints.MinWidth  := 1500;
   OnAfterMonitorDpiChanged := FormAfterMonitorDpiChanged;
