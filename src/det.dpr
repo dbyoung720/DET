@@ -8,6 +8,7 @@ uses
   uLogger in 'uLogger.pas',
   Vcl.Forms,
   uMain in 'uMain.pas' {frmMain},
+  uConfigForm in 'uConfigForm.pas' {frmConfig},
   login in 'login.pas' {frmLogin},
   uProcessAPI in '..\plugins\delphi\pm\uProcessAPI.pas',
   uDllDelphi in 'uDll\uDllDelphi.pas',

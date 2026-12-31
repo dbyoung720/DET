@@ -188,6 +188,10 @@
         <DCCReference Include="uMain.pas">
             <Form>frmMain</Form>
         </DCCReference>
+        <DCCReference Include="uConfigForm.pas">
+            <Form>frmConfig</Form>
+            <FormType>dfm</FormType>
+        </DCCReference>
         <DCCReference Include="login.pas">
             <Form>frmLogin</Form>
         </DCCReference>

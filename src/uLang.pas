@@ -38,6 +38,9 @@ function GetLanguageList: TArray<TLangInfo>;
 { 按控件名 + 属性名（Caption / Hint / TextHint）把当前语言应用到窗体及其组件 }
 procedure TranslateForm(AForm: TCustomForm);
 
+{ 按指定的节点名前缀翻译窗体（控件名沿用原有语言文件的节点，例如 'frmMain'） }
+procedure TranslateFormSection(AForm: TCustomForm; const ASection: string);
+
 implementation
 
 uses
@@ -207,11 +210,11 @@ begin
   SetStrProp(AComp, AProp, LangGet(LKey));
 end;
 
-procedure TranslateForm(AForm: TCustomForm);
+procedure TranslateFormSection(AForm: TCustomForm; const ASection: string);
 begin
-  if (AForm = nil) or (AForm.Name = '') then Exit;
+  if (AForm = nil) or (ASection = '') then Exit;
 
-  var LSection := AForm.Name;
+  var LSection := ASection;
   if LangHas(LSection + '.Caption') then AForm.Caption := LangGet(LSection + '.Caption');
 
   for var I := 0 to AForm.ComponentCount - 1 do
@@ -222,6 +225,12 @@ begin
     TranslateProp(LComp, LSection, 'TextHint');
     if (LComp is TLabel) and LangHas(LSection + '.' + LComp.Name + '.Caption') then TLabel(LComp).AutoSize := True;
   end;
+end;
+
+procedure TranslateForm(AForm: TCustomForm);
+begin
+  if (AForm = nil) or (AForm.Name = '') then Exit;
+  TranslateFormSection(AForm, AForm.Name);
 end;
 
 initialization

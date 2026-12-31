@@ -3,11 +3,9 @@
 interface
 
 uses
-  Winapi.Windows, Winapi.Messages, System.IniFiles, System.SysUtils, System.Variants, System.Classes, System.Math, System.StrUtils, System.Types, System.ImageList,
-  Vcl.Graphics, Vcl.Controls, Vcl.Forms, Vcl.Dialogs, Vcl.TitleBarCtrls, Vcl.ExtCtrls,Vcl.BaseImageCollection, Vcl.ImageCollection,
-  Vcl.VirtualImageList, Vcl.ImgList, Vcl.StdCtrls, Vcl.Menus, Vcl.Imaging.pngimage, Vcl.Mask, Vcl.WinXCtrls, Vcl.ComCtrls, Vcl.Buttons, Vcl.TabView,
-  Data.DB, DBAccess, UniDacVcl,Uni, PostgreSQLUniProvider, InterBaseUniProvider, DB2UniProvider, ODBCUniProvider, OracleUniProvider, MySQLUniProvider, UniProvider, SQLServerUniProvider,
-  RzTabs, RzEdit, RzBtnEdt, uCommon, uLang, uLogger, uTabView, uAddModuleExe;
+  Winapi.Windows, Winapi.Messages, System.SysUtils, System.Classes, System.Math, System.StrUtils, System.Types,
+  Vcl.Controls, Vcl.Forms, Vcl.TitleBarCtrls, Vcl.ExtCtrls, Vcl.ImageCollection, Vcl.VirtualImageList, Vcl.StdCtrls, Vcl.Menus, Vcl.ComCtrls, Vcl.Buttons,
+  uConfigForm, uCommon, uLang, uLogger, uTabView;
 
 type
   TPanel = class(Vcl.ExtCtrls.TPanel)
@@ -48,73 +46,8 @@ type
     mniExit: TMenuItem;
     vrtlmglstModule: TVirtualImageList;
     imgclctnModule: TImageCollection;
-    rzpgcntrlConfig: TRzPageControl;
-    rztbshtSystem: TRzTabSheet;
-    lblWelcome: TLabel;
-    lblOnlyOneInstance: TLabel;
-    lblLanguage: TLabel;
-    cbbLanguage: TComboBox;
-    edtAppTile: TEdit;
-    tglswtchOnlyOneRunInstance: TToggleSwitch;
-    rztbshtModuleConfig: TRzTabSheet;
-    rzpgcntrlModuleSortAndExeManager: TRzPageControl;
-    rztbshtModuleEXE: TRzTabSheet;
-    lvModuleEXE: TListView;
-    pnlModuleEXE: TPanel;
-    btnAddModuleEXE: TSpeedButton;
-    btnDelModuleEXE: TSpeedButton;
-    rztbshtModuleSort: TRzTabSheet;
-    pnlModuleMove: TPanel;
-    btnDown: TSpeedButton;
-    btnUP: TSpeedButton;
-    btnModuleMoveSave: TSpeedButton;
-    tvModuleSort: TTreeView;
-    rztbshtDatabase: TRzTabSheet;
-    rztbshtEXEPath: TRzTabSheet;
-    lblVlcPath: TLabel;
-    imgVLCOK: TImage;
-    lblChromePath: TLabel;
-    imgChromeOK: TImage;
-    btnVlcPath: TRzButtonEdit;
-    btnChromePath: TRzButtonEdit;
-    rzpgcntrlDataBaseConfig: TRzPageControl;
-    rztbshtDataBaseManager: TRzTabSheet;
-    rztbshtDataBaseLink: TRzTabSheet;
-    grpLogin: TGroupBox;
-    lblLoginTable: TLabel;
-    lblLoginNameField: TLabel;
-    lblLoginPassField: TLabel;
-    btnLoginCheckSave: TSpeedButton;
-    lblLoginDLL: TLabel;
-    lblLoginDLLFunc: TLabel;
-    cbbLoginTable: TComboBox;
-    cbbLoginNameField: TComboBox;
-    cbbLoginPassField: TComboBox;
-    btnLoginDLL: TRzButtonEdit;
-    cbbLoginDLLFunc: TComboBox;
-    imgclctnButton: TImageCollection;
-    vrtlmglstButton: TVirtualImageList;
-    btnDBConnect: TButton;
-    btnDBDisconnect: TButton;
-    btnDelConnect: TButton;
-    lblChromePath1: TLabel;
-    btnChromePath1: TRzButtonEdit;
-    UniConnection: TUniConnection;
-    UniConnectDialog: TUniConnectDialog;
-    SQLServerUniProvider1: TSQLServerUniProvider;
-    MySQLUniProvider1: TMySQLUniProvider;
-    OracleUniProvider1: TOracleUniProvider;
-    ODBCUniProvider1: TODBCUniProvider;
-    DB2UniProvider1: TDB2UniProvider;
-    InterBaseUniProvider1: TInterBaseUniProvider;
-    PostgreSQLUniProvider1: TPostgreSQLUniProvider;
-    lblJavaPath: TLabel;
-    btnJavaPath: TRzButtonEdit;
-    edtTemp: TEdit;
-    dlgOpenLoginCheck: TOpenDialog;
     lblLoginUser: TLabel;
     btnExpand: TSpeedButton;
-    btnModModuleEXE: TSpeedButton;
     procedure tlbrpnl1CustomButtons0Click(Sender: TObject);
     procedure tlbrpnl1CustomButtons0Paint(Sender: TObject);
     procedure tlbrpnl1CustomButtons1Click(Sender: TObject);
@@ -122,7 +55,6 @@ type
     procedure tmrStartTimer(Sender: TObject);
     procedure tmrExpandTimer(Sender: TObject);
     procedure btnExpandClick(Sender: TObject);
-    procedure cbbLanguageChange(Sender: TObject);
     procedure FormResize(Sender: TObject);
     procedure FormCreate(Sender: TObject);
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
@@ -135,25 +67,6 @@ type
     procedure tvModuleDblClick(Sender: TObject);
     procedure pgModuleChange(Sender: TObject);
     procedure btnExpandMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
-    procedure btnDBConnectClick(Sender: TObject);
-    procedure UniConnectionAfterConnect(Sender: TObject);
-    procedure UniConnectionAfterDisconnect(Sender: TObject);
-    procedure btnDBDisconnectClick(Sender: TObject);
-    procedure btnDelConnectClick(Sender: TObject);
-    procedure cbbLoginTableChange(Sender: TObject);
-    procedure rzpgcntrlConfigPageChange(Sender: TObject);
-    procedure tvModuleSortChange(Sender: TObject; Node: TTreeNode);
-    procedure btnUPClick(Sender: TObject);
-    procedure btnDownClick(Sender: TObject);
-    procedure btnModuleMoveSaveClick(Sender: TObject);
-    procedure btnLoginCheckSaveClick(Sender: TObject);
-    procedure btnLoginDLLButtonClick(Sender: TObject);
-    procedure rzpgcntrlModuleSortAndExeManagerChange(Sender: TObject);
-    procedure lvModuleEXEClick(Sender: TObject);
-    procedure btnAddModuleEXEClick(Sender: TObject);
-    procedure btnModModuleEXEClick(Sender: TObject);
-    procedure btnDelModuleEXEClick(Sender: TObject);
-    procedure lvModuleEXEDblClick(Sender: TObject);
   private
     FbExit          : Boolean;
     { 模块面板当前是否展开 }
@@ -166,10 +79,8 @@ type
     FModuleAnimLayout: Boolean;
     { 托盘菜单是否已插入显示 / 退出项 }
     FModuleMenuHasShowItems: Boolean;
-    { 语言下拉框是否正在初始化 }
-    FUpdatingLanguage: Boolean;
-    { 语言下拉框各项对应的语言代码 }
-    FLangCodes: TArray<string>;
+    { 参数配置窗体，嵌入在 pnlConfig 中 }
+    FConfigForm: TfrmConfig;
     { 当前激活的页签内容容器 }
     function  ActivePage: TTabPage;
     { 模块页签数量（不含参数配置页签） }
@@ -204,14 +115,14 @@ type
     procedure FreeAllDllForm;
     { 配置页面初始化 }
     procedure InitConfigPage;
-  	{ 数据库连接 }
-    procedure LinkDataBase;
-    { 调整模块位置时，上移、下移按钮的可用状态 }
-    procedure UpdateModuleMoveButtonState;
+    { 配置窗体事件 }
+    function  ConfigCheckModulesIdle(Sender: TObject): Boolean;
+    procedure ConfigCollapseModulePanel(Sender: TObject);
+    procedure ConfigModuleOrderSaved(Sender: TObject; ASortTree: TTreeView);
+    procedure ConfigCloseRequested(Sender: TObject);
+    procedure ConfigLanguageChanged(Sender: TObject);
     { 页签销毁之后 }
     procedure AfterTabFree;
-    { 添加修改 EXE}
-    procedure AddModuleExe(const iIndex : Integer);
     { 把 96 DPI 下的设计像素换算成当前 DPI 的像素 }
     function  ScalePx(const AValue: Integer): Integer;
     { 按当前展开状态 + 当前 DPI 应用模块面板宽度 }
@@ -227,16 +138,10 @@ type
     procedure EndModuleAnimLayout;
     { 应用当前语言到界面（支持运行时动态切换） }
     procedure ApplyLanguage;
-    { 初始化语言下拉框 }
-    procedure InitLanguageCombo;
     { 重算页签条右侧要为标题栏按钮预留的宽度 }
     procedure UpdateTabViewRightMargin;
     { 屏幕 DPI 变化之后重新对齐按像素写死的宽度 }
     procedure FormAfterMonitorDpiChanged(Sender: TObject; OldDPI, NewDPI: Integer);
-    { RzTabs 的页签尺寸不随 DPI 缩放，按当前 DPI 重新换算 }
-    procedure ApplyTabControlSize(APageControl: TRzPageControl; const ADesignWidth, ADesignHeight: Integer);
-    { 重算配置页里三个 RzPageControl 的页签尺寸 }
-    procedure ApplyConfigTabSizes;
   protected
     { 绘制非客户区 }
     procedure WMNCACTIVE(var msg: TWMNCActivate); message WM_NCACTIVATE;
@@ -252,7 +157,6 @@ implementation
 uses uDllDelphi, uDllExe, uDllVCDLG;
 
 {$R *.dfm}
-{$I config.inc}
 
 { 使用定时器，避免界面初始化时界面的闪烁；窗口默认最小化，初始化完成后最大化显示 }
 procedure TfrmMain.tmrStartTimer(Sender: TObject);
@@ -268,7 +172,7 @@ begin
   ShowWelcomePage;
   ApplyModulePanelWidth;
   UpdateTabViewRightMargin;
-  ApplyConfigTabSizes;
+  if FConfigForm <> nil then FConfigForm.ApplyTabSizes;
 
   { 加载模块列表 }
   var strMouduleFileName := ChangeFileExt(ParamStr(0), '.dat');
@@ -301,12 +205,48 @@ end;
 { 配置页面初始化 }
 procedure TfrmMain.InitConfigPage;
 begin
-  rzpgcntrlConfig.ActivePageIndex                  := 3;
-  rzpgcntrlModuleSortAndExeManager.ActivePageIndex := 0;
-  edtAppTile.Text                                  := GetTitleText;
-  rzpgcntrlDataBaseConfig.ActivePageIndex          := 1;
-  InitLanguageCombo;
-  LinkDataBase;
+  if FConfigForm <> nil then FConfigForm.Init;
+end;
+
+{ 配置页：是否没有正在运行的模块 }
+function TfrmMain.ConfigCheckModulesIdle(Sender: TObject): Boolean;
+begin
+  Result := (ModuleTabCount + pgModule.FloatingCount) = 0;
+end;
+
+{ 配置页：进入模块配置时折叠左侧模块列表 }
+procedure TfrmMain.ConfigCollapseModulePanel(Sender: TObject);
+begin
+  if FModuleExpanded then btnExpandClick(nil);
+end;
+
+{ 配置页：模块顺序保存后同步模块列表与弹出菜单 }
+procedure TfrmMain.ConfigModuleOrderSaved(Sender: TObject; ASortTree: TTreeView);
+begin
+  pmModule.Items.Clear;
+  tvModule.Items.Clear;
+  CopyTreeView(ASortTree, tvModule);
+  LoadModuleToPopMenu(tvModule, pmModule, ModuleMenuItemOnClick);
+
+  with TMemoryStream.Create do
+  begin
+    WriteComponent(tvModule);
+    var strMouduleFileName := ChangeFileExt(ParamStr(0), '.dat');
+    SaveToFile(strMouduleFileName);
+    Free;
+  end;
+end;
+
+{ 配置页：请求关闭配置页签 }
+procedure TfrmMain.ConfigCloseRequested(Sender: TObject);
+begin
+  CloseConfigTab;
+end;
+
+{ 配置页：界面语言已切换，主窗体重新应用语言 }
+procedure TfrmMain.ConfigLanguageChanged(Sender: TObject);
+begin
+  ApplyLanguage;
 end;
 
 procedure TfrmMain.tmrTimeTimer(Sender: TObject);
@@ -323,15 +263,6 @@ begin
     tlbrpnl1.CustomButtons[0].Hint := LangGet('frmMain.CustomButton0.Hint');
     tlbrpnl1.CustomButtons[1].Hint := LangGet('frmMain.CustomButton1.Hint');
   end;
-  tglswtchOnlyOneRunInstance.StateCaptions.CaptionOn  := LangGet('frmMain.tglswtchOnlyOneRunInstance.On');
-  tglswtchOnlyOneRunInstance.StateCaptions.CaptionOff := LangGet('frmMain.tglswtchOnlyOneRunInstance.Off');
-  if lvModuleEXE.Columns.Count >= 4 then
-  begin
-    lvModuleEXE.Columns[0].Caption := LangGet('frmMain.lvModuleEXE.Col0');
-    lvModuleEXE.Columns[1].Caption := LangGet('frmMain.lvModuleEXE.Col1');
-    lvModuleEXE.Columns[2].Caption := LangGet('frmMain.lvModuleEXE.Col2');
-    lvModuleEXE.Columns[3].Caption := LangGet('frmMain.lvModuleEXE.Col3');
-  end;
 
   var strTitle := StringReplace(LangGet('Common.WelcomeTitle'), '%s', GetTitleText, []);
   Caption              := strTitle;
@@ -342,7 +273,6 @@ begin
   trycnModule.Hint     := strTitle;
   lblLoginUser.Caption := IfThen(Hint.IsEmpty, '', StringReplace(LangGet('Common.CurrentUser'), '%s', Hint, []));
   btnExpand.Hint       := IfThen(FModuleExpanded, LangGet('Common.ExpandHint', c_strExpandHint), LangGet('Common.CollapseHint', c_strCollapHint));
-  edtAppTile.Text      := GetTitleText;
 
   var LConfigIndex := ConfigTabIndex;
   if LConfigIndex >= 0 then pgModule.Tabs[LConfigIndex].Caption := LangGet('Common.ConfigTab');
@@ -352,40 +282,8 @@ begin
     pmModule.Items[pmModule.Items.Count - 1].Caption := LangGet('Common.Exit');
   end;
 
-  rzpgcntrlConfig.Invalidate;
-  rzpgcntrlDataBaseConfig.Invalidate;
-  rzpgcntrlModuleSortAndExeManager.Invalidate;
+  if FConfigForm <> nil then FConfigForm.ApplyLanguage;
   CenterTitle;
-end;
-
-{ 初始化语言下拉框 }
-procedure TfrmMain.InitLanguageCombo;
-begin
-  FUpdatingLanguage := True;
-  try
-    cbbLanguage.Items.Clear;
-    var LLangs := GetLanguageList;
-    SetLength(FLangCodes, Length(LLangs));
-    for var I := 0 to High(LLangs) do
-    begin
-      FLangCodes[I] := LLangs[I].Code;
-      cbbLanguage.Items.Add(LLangs[I].Name);
-      if SameText(LLangs[I].Code, CurrentLanguage) then cbbLanguage.ItemIndex := I;
-    end;
-  finally
-    FUpdatingLanguage := False;
-  end;
-end;
-
-procedure TfrmMain.cbbLanguageChange(Sender: TObject);
-begin
-  if FUpdatingLanguage then Exit;
-  if (cbbLanguage.ItemIndex < 0) or (cbbLanguage.ItemIndex >= Length(FLangCodes)) then Exit;
-  var LCode := FLangCodes[cbbLanguage.ItemIndex];
-  if SameText(LCode, CurrentLanguage) then Exit;
-  if not LoadLanguage(LCode) then Exit;
-  SaveLanguage(LCode);
-  ApplyLanguage;
 end;
 
 procedure TfrmMain.btnExpandClick(Sender: TObject);
@@ -509,34 +407,7 @@ begin
   ApplyModulePanelWidth;
   tvModule.Visible := FModuleExpanded;
   UpdateTabViewRightMargin;
-  ApplyConfigTabSizes;
-end;
-
-{ RzTabs 的 TabWidth / TabHeight 是固定像素，组件本身不参与 DPI 缩放，
-  这里按当前 DPI 重新换算；否则 150% 下字体放大了页签却没变宽，字符会被裁掉 }
-procedure TfrmMain.ApplyTabControlSize(APageControl: TRzPageControl;
-  const ADesignWidth, ADesignHeight: Integer);
-var
-  LWidth, LHeight: Integer;
-begin
-  if APageControl = nil then Exit;
-
-  LWidth  := ScalePx(ADesignWidth);
-  LHeight := ScalePx(ADesignHeight);
-
-  { 赋值会触发 Rebuild，值没变就不要动 }
-  if APageControl.TabWidth <> LWidth then
-    APageControl.TabWidth := LWidth;
-  if APageControl.TabHeight <> LHeight then
-    APageControl.TabHeight := LHeight;
-end;
-
-{ 配置页里三个 RzPageControl 的页签，都是 96 DPI 下按 200 像素宽设计的 }
-procedure TfrmMain.ApplyConfigTabSizes;
-begin
-  ApplyTabControlSize(rzpgcntrlConfig, c_intTabWidth, c_intTabHeightConfig);
-  ApplyTabControlSize(rzpgcntrlDataBaseConfig, c_intTabWidth, c_intTabHeightDataBase);
-  ApplyTabControlSize(rzpgcntrlModuleSortAndExeManager, c_intTabWidth, c_intTabHeightModuleSort);
+  if FConfigForm <> nil then FConfigForm.ApplyTabSizes;
 end;
 
 procedure TfrmMain.btnExpandMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
@@ -596,6 +467,16 @@ begin
   Constraints.MinHeight := 900;
   Constraints.MinWidth  := 1500;
   OnAfterMonitorDpiChanged := FormAfterMonitorDpiChanged;
+
+  { 创建配置窗体并动态嵌入 pnlConfig }
+  FConfigForm := TfrmConfig.CreateEmbedded(Self, pnlConfig);
+  FConfigForm.SourceModuleTree      := tvModule;
+  FConfigForm.OnCheckModulesIdle    := ConfigCheckModulesIdle;
+  FConfigForm.OnCollapseModulePanel := ConfigCollapseModulePanel;
+  FConfigForm.OnModuleOrderSaved    := ConfigModuleOrderSaved;
+  FConfigForm.OnCloseConfig         := ConfigCloseRequested;
+  FConfigForm.OnLanguageChanged     := ConfigLanguageChanged;
+  FConfigForm.Show;
 end;
 
 procedure TfrmMain.FormResize(Sender: TObject);
@@ -838,7 +719,7 @@ end;
 { 打开参数配置页签 }
 procedure TfrmMain.ActivateConfigPage;
 begin
-  ApplyConfigTabSizes;
+  if FConfigForm <> nil then FConfigForm.ApplyTabSizes;
 
   if not ConfigTabOpen then
   begin
