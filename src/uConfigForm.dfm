@@ -274,6 +274,7 @@
         TextColors.Selected = clWhite
         TextColors.Unselected = clWhite
         UseGradients = False
+        OnPageChange = rzpgcntrlDataBaseConfigPageChange
         ExplicitHeight = 610
         FixedDimension = 42
         object rztbshtDataBaseLink: TRzTabSheet
@@ -485,6 +486,35 @@
           ExplicitTop = 0
           ExplicitWidth = 0
           ExplicitHeight = 0
+          object pnlHeidiSQL: TPanel
+            Left = 0
+            Top = 0
+            Width = 703
+            Height = 598
+            Align = alClient
+            BevelOuter = bvNone
+            Caption = 'pnlHeidiSQL'
+            Color = 2829099
+            ParentBackground = False
+            ShowCaption = False
+            TabOrder = 0
+            OnResize = pnlHeidiSQLResize
+            object lblHeidiSQLHint: TLabel
+              Left = 0
+              Top = 0
+              Width = 703
+              Height = 598
+              Align = alClient
+              Alignment = taCenter
+              AutoSize = False
+              Caption = 'HeidiSQL 仅支持 64 位版本，当前为 32 位程序，无法使用该功能。'
+              Layout = tlCenter
+              Visible = False
+              WordWrap = True
+              ExplicitWidth = 703
+              ExplicitHeight = 598
+            end
+          end
         end
       end
     end

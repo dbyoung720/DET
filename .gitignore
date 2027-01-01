@@ -56,3 +56,9 @@ __recovery
 /bin/Win64/Release/det.ini
 /bin/Win32/Release/plugins/PicView.ini
 /bin/Win64/Release/plugins/PicView.ini
+/src/.workbuddy/
+/bin/Win64/Release/plugins/heidisql/Backups/
+/bin/Win64/Release/plugins/heidisql/Snippets/
+/bin/Win64/Release/plugins/heidisql/portable.lock
+/bin/Win64/Release/plugins/heidisql/portable_settings.txt
+/bin/Win64/Release/plugins/heidisql/tabs.ini

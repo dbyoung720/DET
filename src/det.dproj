@@ -192,6 +192,7 @@
             <Form>frmConfig</Form>
             <FormType>dfm</FormType>
         </DCCReference>
+        <DCCReference Include="uHeidiSQL.pas"/>
         <DCCReference Include="login.pas">
             <Form>frmLogin</Form>
         </DCCReference>

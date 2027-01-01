@@ -9,7 +9,7 @@ uses
   Vcl.VirtualImageList, Vcl.ImgList, Vcl.StdCtrls, Vcl.Menus, Vcl.Imaging.pngimage, Vcl.ComCtrls, Vcl.Buttons, Vcl.WinXCtrls,
   RzTabs, RzEdit, RzBtnEdt,
   Data.DB, DBAccess, UniDacVcl, Uni, PostgreSQLUniProvider, InterBaseUniProvider, DB2UniProvider, ODBCUniProvider, OracleUniProvider, MySQLUniProvider, UniProvider, SQLServerUniProvider,
-  uCommon, uLang, uAddModuleExe;
+  uCommon, uLang, uAddModuleExe, uHeidiSQL;
 
 type
   { 查询事件：返回 True 表示允许继续操作 }
@@ -50,6 +50,8 @@ type
     btnDBDisconnect: TButton;
     btnDelConnect: TButton;
     rztbshtDataBaseManager: TRzTabSheet;
+    pnlHeidiSQL: TPanel;
+    lblHeidiSQLHint: TLabel;
     rztbshtModuleConfig: TRzTabSheet;
     rzpgcntrlModuleSortAndExeManager: TRzPageControl;
     rztbshtModuleSort: TRzTabSheet;
@@ -89,6 +91,10 @@ type
     procedure btnDBConnectClick(Sender: TObject);
     procedure UniConnectionAfterConnect(Sender: TObject);
     procedure UniConnectionAfterDisconnect(Sender: TObject);
+    procedure rzpgcntrlDataBaseConfigPageChange(Sender: TObject);
+    procedure pnlHeidiSQLResize(Sender: TObject);
+    { 按当前页签与连接状态同步 HeidiSQL 的显示 }
+    procedure UpdateHeidiSQLActive;
     procedure btnDBDisconnectClick(Sender: TObject);
     procedure btnDelConnectClick(Sender: TObject);
     procedure cbbLoginTableChange(Sender: TObject);
@@ -106,6 +112,8 @@ type
     procedure btnDelModuleEXEClick(Sender: TObject);
     procedure lvModuleEXEDblClick(Sender: TObject);
   private
+    { HeidiSQL 嵌入宿主 }
+    FHeidiSQL: THeidiSQLHost;
     { 语言下拉框是否正在初始化 }
     FUpdatingLanguage: Boolean;
     { 语言下拉框各项对应的语言代码 }
@@ -171,6 +179,14 @@ end;
 procedure TfrmConfig.FormCreate(Sender: TObject);
 begin
   OnAfterMonitorDpiChanged := FormAfterMonitorDpiChanged;
+
+  { HeidiSQL 嵌入宿主 }
+  FHeidiSQL           := THeidiSQLHost.Create(Self);
+  FHeidiSQL.HostPanel := pnlHeidiSQL;
+
+  { 32 位不支持 HeidiSQL，在页签内显示提示文字 }
+  lblHeidiSQLHint.Visible := not IsHeidiSQLSupported;
+  if lblHeidiSQLHint.Visible then lblHeidiSQLHint.Caption := LangGet('Common.HeidiSQLOnly64', 'HeidiSQL 仅支持 64 位版本，当前为 32 位程序，无法使用该功能。');
 end;
 
 { 配置页面初始化 }
@@ -179,7 +195,7 @@ begin
   rzpgcntrlConfig.ActivePageIndex                  := 3;
   rzpgcntrlModuleSortAndExeManager.ActivePageIndex := 0;
   edtAppTile.Text                                  := GetTitleText;
-  rzpgcntrlDataBaseConfig.ActivePageIndex          := 1;
+  rzpgcntrlDataBaseConfig.ActivePage               := rztbshtDataBaseLink;
   InitLanguageCombo;
   LinkDataBase;
 end;
@@ -205,6 +221,7 @@ begin
     lvModuleEXE.Columns[3].Caption := LangGet('frmMain.lvModuleEXE.Col3');
   end;
   edtAppTile.Text := GetTitleText;
+  if lblHeidiSQLHint.Visible then lblHeidiSQLHint.Caption := LangGet('Common.HeidiSQLOnly64', 'HeidiSQL 仅支持 64 位版本，当前为 32 位程序，无法使用该功能。');
 
   rzpgcntrlConfig.Invalidate;
   rzpgcntrlDataBaseConfig.Invalidate;
@@ -381,10 +398,16 @@ begin
     end;
     Free;
   end;
+
+  { 数据库连接成功，同步 HeidiSQL 当前会话使用的数据库；再按当前页签决定是否加载 DLL }
+  if FHeidiSQL <> nil then FHeidiSQL.SetDatabase(UniConnection.Database);
+  UpdateHeidiSQLActive;
 end;
 
 procedure TfrmConfig.UniConnectionAfterDisconnect(Sender: TObject);
 begin
+  if rzpgcntrlDataBaseConfig.ActivePage = rztbshtDataBaseManager then rzpgcntrlDataBaseConfig.ActivePage := rztbshtDataBaseLink;
+  if FHeidiSQL <> nil then FHeidiSQL.Close;
   btnDBConnect.Enabled              := True;
   btnDBDisconnect.Enabled           := False;
   btnDelConnect.Enabled             := True;
@@ -448,6 +471,8 @@ end;
 
 procedure TfrmConfig.rzpgcntrlConfigPageChange(Sender: TObject);
 begin
+  UpdateHeidiSQLActive;
+
   if (rzpgcntrlConfig.ActivePage = rztbshtModuleConfig) then
   begin
     if Assigned(FOnCheckModulesIdle) and (not FOnCheckModulesIdle(Self)) then
@@ -464,6 +489,23 @@ begin
       tvModuleSort.Selected := tvModuleSort.Items[0];
     UpdateModuleMoveButtonState;
   end;
+end;
+
+procedure TfrmConfig.rzpgcntrlDataBaseConfigPageChange(Sender: TObject);
+begin
+  UpdateHeidiSQLActive;
+end;
+
+{ 按当前页签与连接状态同步 HeidiSQL 的显示 }
+procedure TfrmConfig.UpdateHeidiSQLActive;
+begin
+  if FHeidiSQL = nil then Exit;
+  if (rzpgcntrlConfig.ActivePage = rztbshtDatabase) and (rzpgcntrlDataBaseConfig.ActivePage = rztbshtDataBaseManager) and rztbshtDataBaseManager.Enabled then FHeidiSQL.Activate else FHeidiSQL.Deactivate;
+end;
+
+procedure TfrmConfig.pnlHeidiSQLResize(Sender: TObject);
+begin
+  if FHeidiSQL <> nil then FHeidiSQL.Fit;
 end;
 
 procedure TfrmConfig.tvModuleSortChange(Sender: TObject; Node: TTreeNode);

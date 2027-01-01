@@ -19,6 +19,7 @@ uses
   uTabFloat in 'uTabFloat.pas',
   uCommon in 'uCommon.pas',
   uLang in 'uLang.pas',
+  uHeidiSQL in 'uHeidiSQL.pas',
   uAddModuleExe in 'uAddModuleExe.pas' {frmAddModuleExe};
 
 {$R *.res}

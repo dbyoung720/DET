@@ -85,7 +85,7 @@ procedure CopyTreeView(Source, Dest: TTreeView);
 function PluginFormWndProc(hWnd: HWND; Msg: UINT; wParam: WPARAM; lParam: LPARAM): LRESULT; stdcall;
 
 { 将 EXE 主窗体放置到 Tab Dll 窗口中；成功嵌入返回 True }
-function SetParentForm(const hWnd: THandle; RzTab: TTabPage): Boolean;
+function SetParentForm(const hWnd: THandle; AHost: TWinControl): Boolean;
 
 { 通过 PID 获取进程名称 }
 function GetProcessName(dwProcessID: LongInt; bFullPath: Bool): String;
@@ -418,7 +418,7 @@ begin
 end;
 
 { 将 EXE 主窗体放置到 Tab Dll 窗口中；成功嵌入返回 True }
-function SetParentForm(const hWnd: THandle; RzTab: TTabPage): Boolean;
+function SetParentForm(const hWnd: THandle; AHost: TWinControl): Boolean;
 var
   dwOldStyle, dwOldExStyle: NativeInt;
   dwNewStyle              : NativeInt;
@@ -451,7 +451,7 @@ begin
   bEmbedded := False;
   for var I := 1 to 4 do
   begin
-    if Winapi.Windows.SetParent(hWnd, RzTab.Handle) <> 0 then
+    if Winapi.Windows.SetParent(hWnd, AHost.Handle) <> 0 then
     begin
       bEmbedded := True;
       Break;
@@ -489,10 +489,10 @@ begin
        不再产生 WM_SIZE，不会重排，屏幕上出现的是已经画好的画面。
     注册表编辑器左侧树 + 右侧列表在 WM_SIZE 里要重算列宽、重建列表项，之前是先显示再重排，
     所以能看到闪一下；其它几个程序界面简单，重排快得看不出来 } 
-  if (RzTab.ClientWidth > 1) and (RzTab.ClientHeight > 1) then
+  if (AHost.ClientWidth > 1) and (AHost.ClientHeight > 1) then
   begin
-    SetWindowPos(hWnd, 0, -32000, -32000, RzTab.ClientWidth - 1, RzTab.ClientHeight - 1, SWP_NOZORDER or SWP_NOACTIVATE);
-    SetWindowPos(hWnd, 0, -32000, -32000, RzTab.ClientWidth,     RzTab.ClientHeight,     SWP_NOZORDER or SWP_NOACTIVATE);
+    SetWindowPos(hWnd, 0, -32000, -32000, AHost.ClientWidth - 1, AHost.ClientHeight - 1, SWP_NOZORDER or SWP_NOACTIVATE);
+    SetWindowPos(hWnd, 0, -32000, -32000, AHost.ClientWidth,     AHost.ClientHeight,     SWP_NOZORDER or SWP_NOACTIVATE);
   end
   else
     SetWindowPos(hWnd, 0, -32000, -32000, 0, 0, SWP_NOSIZE or SWP_NOZORDER or SWP_NOACTIVATE);
@@ -509,10 +509,10 @@ begin
   UpdateWindow(hWnd);
 
   { 只改位置，尺寸一个字节都不动 —— 不产生 WM_SIZE，也就不会重排 / 重绘 }
-  if (RzTab.ClientWidth > 1) and (RzTab.ClientHeight > 1) then SetWindowPos(hWnd, 0, 0, 0, 0, 0, SWP_NOSIZE or SWP_NOZORDER or SWP_NOACTIVATE);
+  if (AHost.ClientWidth > 1) and (AHost.ClientHeight > 1) then SetWindowPos(hWnd, 0, 0, 0, 0, 0, SWP_NOSIZE or SWP_NOZORDER or SWP_NOACTIVATE);
 
   { 兜底校正：见 FixEmbeddedFormLater 的说明 }
-  FixEmbeddedFormLater(hWnd, RzTab.Handle, 3000);
+  FixEmbeddedFormLater(hWnd, AHost.Handle, 3000);
 
   Result := True;
 end;
