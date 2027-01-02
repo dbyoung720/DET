@@ -84,6 +84,8 @@ begin
   if avcodec_parameters_to_context(Fpcct, Fpfct^.streams[FiVideoIndex]^.codecpar) < 0 then Exit;
 
   { 6.0 打开解码器 }
+  Fpcct^.thread_count := GetActiveProcessorCount($FFFF);
+  Fpcct^.thread_type  := FF_THREAD_FRAME OR FF_THREAD_SLICE;
   if avcodec_open2(Fpcct, decoder, nil) < 0 then Exit;
 
   { 7.0 解码准备 --- 创建临时画布，用于解码后的图片绘制到界面 }
