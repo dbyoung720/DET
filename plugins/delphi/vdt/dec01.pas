@@ -209,7 +209,7 @@ begin
   if avcodec_parameters_to_context(Fpcct, Fpfct^.streams[FiVideoIndex]^.codecpar) < 0 then Exit;
 
   { 6.0 打开解码器 }
-  Fpcct^.thread_count := GetActiveProcessorCount($FFFF);
+  Fpcct^.thread_count := 0; // GetActiveProcessorCount($FFFF);
   Fpcct^.thread_type  := FF_THREAD_FRAME OR FF_THREAD_SLICE;
   if avcodec_open2(Fpcct, decoder, nil) < 0 then Exit;
 

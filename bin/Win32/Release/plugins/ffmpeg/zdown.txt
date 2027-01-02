@@ -1,2 +1,2 @@
-https://github.com/yt-dlp/FFmpeg-Builds/releases/download/autobuild-2026-08-21-14-46/ffmpeg-N-126239-g88ae625e69-win32-gpl-shared.zip
-https://github.com/yt-dlp/FFmpeg-Builds/releases/download/autobuild-2026-08-21-14-46/ffmpeg-N-126239-g88ae625e69-win64-gpl-shared.zip
+https://github.com/yt-dlp/FFmpeg-Builds/releases/download/autobuild-2027-01-01-21-28/ffmpeg-N-131284-g8283f1cbc9-win32-gpl-shared.zip
+https://github.com/yt-dlp/FFmpeg-Builds/releases/download/autobuild-2027-01-01-21-28/ffmpeg-N-131284-g8283f1cbc9-win64-gpl-shared.zip

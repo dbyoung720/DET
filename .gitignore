@@ -62,3 +62,4 @@ __recovery
 /bin/Win64/Release/plugins/heidisql/portable.lock
 /bin/Win64/Release/plugins/heidisql/portable_settings.txt
 /bin/Win64/Release/plugins/heidisql/tabs.ini
+/bin/Win64/Release/plugins/ffmpeg/avcodec-63.dll
