@@ -3,13 +3,13 @@
   功能(Func)：FFMPEG 视频软解码到位图 (FFMPEG Video Decode to Bitmap)
   时间(Time)：2026-10-01
   作者(Auth)：dbyoung@sina.com
-  版本(Vers)：v4.2
+  版本(Vers)：v4.4
   语言(Lang): Delphi 13.2
 }
 
 interface
 
-uses Winapi.Windows, System.Classes, System.SysUtils, System.Math, System.SyncObjs, DLLSyncHelper, {$I ffhead.inc}, Vcl.Graphics;
+uses Winapi.Windows, System.Classes, System.SysUtils, System.Math, System.SyncObjs, DLLSyncHelper, {$I ffhead.inc}, Vcl.Graphics, libyuv;
 
 type
   TImageProcessCallback = procedure (bmp: TBitmap) of object;
@@ -72,7 +72,15 @@ type
     FFontH         : Integer;            // 字体对应的缓冲高度；高度变化时重建
     FInitOK        : Boolean;            // 
     FNotified      : Boolean;            // 是否已向宿主发出结束通知
+    FSmallY16      : PWord;              // libyuv：缩到面板尺寸后的 10bit Y/U/V 中间平面
+    FSmallU16      : PWord;
+    FSmallV16      : PWord;
+    FSmallY8       : PByte;              // libyuv：缩到面板尺寸后的 8bit Y/U/V 中间平面
+    FSmallU8       : PByte;
+    FSmallV8       : PByte;
     function  AcquireSlot: Integer;
+    function  GetMatrix(const frame: PAVFrame): PYuvConstants;
+    function  FrameToARGBByYuv(const frame: PAVFrame; const slot: Integer): Boolean;
     procedure PublishSlot(const slot: Integer);
     procedure ReceiveFrames(DecCT: PAVCodecContext; pCPUVideoframe: PAVFrame);
     procedure FrameToBitmap(const frame: PAVFrame; const slot: Integer);
@@ -286,10 +294,21 @@ var
   bmi  : TBitmapInfo;
   pv   : Pointer;
   hbmp : HBITMAP;
+  uvw, uvh: Integer;
 begin
   FbufW     := w;
   FbufH     := h;
   FLineSize := w * 4;
+  uvw       := (w + 1) div 2;
+  uvh       := (h + 1) div 2;
+
+  { libyuv：缩放中间平面（10bit 与 8bit 两种，按帧格式选用） }
+  GetMem(FSmallY16, w * h * 2);
+  GetMem(FSmallU16, uvw * uvh * 2);
+  GetMem(FSmallV16, uvw * uvh * 2);
+  GetMem(FSmallY8, w * h);
+  GetMem(FSmallU8, uvw * uvh);
+  GetMem(FSmallV8, uvw * uvh);
 
   FillChar(bmi, SizeOf(bmi), 0);
   bmi.bmiHeader.biSize        := SizeOf(TBitmapInfoHeader);
@@ -347,6 +366,16 @@ begin
   end;
   FreeAndNil(FUserBmp);
   FUserBits := nil;
+
+  { libyuv 缩放中间平面 }
+  if FSmallY16 <> nil then FreeMem(FSmallY16);
+  if FSmallU16 <> nil then FreeMem(FSmallU16);
+  if FSmallV16 <> nil then FreeMem(FSmallV16);
+  if FSmallY8  <> nil then FreeMem(FSmallY8);
+  if FSmallU8  <> nil then FreeMem(FSmallU8);
+  if FSmallV8  <> nil then FreeMem(FSmallV8);
+  FSmallY16 := nil; FSmallU16 := nil; FSmallV16 := nil;
+  FSmallY8  := nil; FSmallU8  := nil; FSmallV8  := nil;
   FbufW     := 0;
   FbufH     := 0;
   FLineSize := 0;
@@ -393,6 +422,47 @@ begin
   Result := True;
 end;
 
+{ 按视频标注的色彩空间选 libyuv 矩阵常量；未标注时与 sws 默认一致取 BT.601 }
+function TVideoDecode01.GetMatrix(const frame: PAVFrame): PYuvConstants;
+begin
+  case frame^.colorspace of
+    AVCOL_SPC_BT709:     Result := YuvH709Constants;
+    AVCOL_SPC_BT2020_NCL,
+    AVCOL_SPC_BT2020_CL: Result := Yuv2020Constants;
+  else
+    Result := YuvI601Constants;
+  end;
+  if Result = nil then Result := YuvI601Constants;
+end;
+
+{ libyuv 路径（静态链接）：YUV 平面先缩到面板尺寸（SIMD），再在小图上转 RGB32；成功返回 True }
+function TVideoDecode01.FrameToARGBByYuv(const frame: PAVFrame; const slot: Integer): Boolean;
+var
+  uvw    : Integer;
+  matrix : PYuvConstants;
+begin
+  Result := False;
+  if (FSmallY8 = nil) or (FSmallY16 = nil) then Exit;
+  
+  uvw    := (FbufW + 1) div 2;
+  matrix := GetMatrix(frame);
+
+  if frame^.format = Ord(AV_PIX_FMT_YUV420P10LE) then
+  begin
+    if I420Scale_16(PWord(frame^.data[0]), frame^.linesize[0] div 2, PWord(frame^.data[1]), frame^.linesize[1] div 2, PWord(frame^.data[2]), frame^.linesize[2] div 2,
+                    frame^.Width, frame^.Height, FSmallY16, FbufW, FSmallU16, uvw, FSmallV16, uvw, FbufW, FbufH, 2) <> 0 then Exit;
+    I010ToARGBMatrix(FSmallY16, FbufW, FSmallU16, uvw, FSmallV16, uvw, FBits[slot], FLineSize, matrix, FbufW, FbufH);
+    Result := True;
+  end
+  else if frame^.format = Ord(AV_PIX_FMT_YUV420P) then
+  begin
+    if I420Scale(frame^.data[0], frame^.linesize[0], frame^.data[1], frame^.linesize[1], frame^.data[2], frame^.linesize[2],
+                 frame^.Width, frame^.Height, FSmallY8, FbufW, FSmallU8, uvw, FSmallV8, uvw, FbufW, FbufH, 2) <> 0 then Exit;
+    I420ToARGBMatrix(FSmallY8, FbufW, FSmallU8, uvw, FSmallV8, uvw, FBits[slot], FLineSize, matrix, FbufW, FbufH);
+    Result := True;
+  end;
+end;
+
 { 一帧视频解码到位图（sws 直接缩到面板尺寸）；调用者须持有 FWorkLock }
 procedure TVideoDecode01.FrameToBitmap(const frame: PAVFrame; const slot: Integer);
 var
@@ -401,9 +471,11 @@ var
 begin
   if (FBits[slot] = nil) or (FbufW <= 0) or (FbufH <= 0) then Exit;
 
+  { 先试 libyuv（静态链接，更快）；不支持的格式回退 sws_scale }
+  if FrameToARGBByYuv(frame, slot) then Exit;
+
   { 初始化图像格式转换：目标尺寸 = 面板缓冲尺寸 }
-  if not Assigned(Fswsct) then
-    Fswsct := sws_getContext(Fpcct^.Width, Fpcct^.Height, TAVPixelFormat(frame^.format), FbufW, FbufH, AV_PIX_FMT_RGB32, Ord(SWS_FAST_BILINEAR), nil, nil, nil);
+  if not Assigned(Fswsct) then Fswsct := sws_getContext(Fpcct^.Width, Fpcct^.Height, TAVPixelFormat(frame^.format), FbufW, FbufH, AV_PIX_FMT_RGB32, Ord(SWS_FAST_BILINEAR), nil, nil, nil);
   if not Assigned(Fswsct) then Exit;
 
   dst[0] := FBits[slot];
@@ -421,20 +493,24 @@ end;
 { 把当前槽位缓冲拷给用户回调用的 TBitmap（两者方向可能不同） }
 procedure TVideoDecode01.CopyToUserBmp(const slot: Integer);
 var
-  i   : Integer;
   src : PByte;
   dst : PByte;
 begin
   if (FUserBmp = nil) or (FUserBits = nil) or (FBits[slot] = nil) then Exit;
+  
   if FUserTopDown then
-    Move(FBits[slot]^, FUserBits^, FLineSize * FbufH)
+  begin
+    Move(FBits[slot]^, FUserBits^, FLineSize * FbufH);
+  end
   else
-    for i := 0 to FbufH - 1 do
+  begin
+    for var i := 0 to FbufH - 1 do
     begin
       src := PByte(FBits[slot]) + i * FLineSize;
       dst := PByte(FUserBits) + (FbufH - 1 - i) * FUserLineSize;
       Move(src^, dst^, FLineSize);
     end;
+  end;
 end;
 
 { 从解码器取帧：连续取出当前所有可取的帧 }
@@ -492,7 +568,6 @@ begin
 
     { 解码视频帧 }
     if Fpkt.stream_index = FiVideoIndex then VideoDecode(Fpcct, Fpkt, FpCPUFrame);
-
     av_packet_unref(@Fpkt);
   end;
 
@@ -511,8 +586,7 @@ begin
   inherited DoTerminate;
 end;
 
-{ 叠加信息直接写进本槽位图的内存 DC（不透明底条，避免文字边缘随背景变化而闪烁）；
-  字体高度按缓冲高度换算，面板尺寸变化时自动重建 }
+{ 叠加信息直接写进本槽位图的内存 DC；字体高度按缓冲高度换算，面板尺寸变化时自动重建 }
 procedure TVideoDecode01.DrawOverlay(dc: HDC);
 var
   oldFont   : HGDIOBJ;
@@ -522,7 +596,6 @@ var
   scaleX    : Double;
   scaleY    : Double;
   lines     : array[0..5] of string;
-  i         : Integer;
 
   procedure TextLine(const X, Y: Integer; const S: string);
   begin
@@ -542,19 +615,16 @@ begin
   intShowRate := Round(1000.0 * FintShowCount  / (0.000001 + intElapsed));
   scaleX      := FbufW / Fpcct^.Width;
   scaleY      := FbufH / Fpcct^.Height;
-
   lines[0] := '作者(Auth)：dbyoung@sina.com';
   lines[1] := Format('大小(Size)：%d X %d', [Fpcct^.Width, Fpcct^.Height]);
   lines[2] := Format('时长(Leng)：%0.2d 秒', [Fpfct^.duration div AV_TIME_BASE]);
   lines[3] := Format('用时(Time)：%0.2d 秒', [intElapsed div 1000]);
   lines[4] := Format('解码(Vdec)：%d 帧/秒', [intDecRate]);
   lines[5] := Format('速率(Rate)：%d 帧/秒', [intShowRate]);
-
   oldFont := SelectObject(dc, FFont);
   SetBkMode(dc, TRANSPARENT);
   SetTextColor(dc, RGB(255, 255, 0));
-  for i := 0 to High(lines) do
-    TextLine(Round(20 * scaleX), Round((20 + i * 80) * scaleY), lines[i]);
+  for var i := 0 to High(lines) do TextLine(Round(20 * scaleX), Round((20 + i * 80) * scaleY), lines[i]);
   SelectObject(dc, oldFont);
 end;
 
@@ -568,9 +638,7 @@ begin
   if (dc = 0) or (FbufW <= 0) or (FbufH <= 0) then Exit;
 
   Inc(FintShowCount);
-
   if FbShowFrameRate then DrawOverlay(dc);
-
   wndDC := GetDC(FDrawUIHandle);
   if wndDC = 0 then Exit;
   try

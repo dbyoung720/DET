@@ -228,7 +228,22 @@ function ARGBScale(SrcARGB: PByte; SrcStrideARGB: Integer;
 function ScalePlane(Src: PByte; SrcStride, SrcWidth, SrcHeight: Integer;
                     Dst: PByte; DstStride, DstWidth, DstHeight: Integer;
                     Filtering: Integer): Integer; cdecl;
-
+function I420Scale(SrcY: PByte; SrcStrideY: Integer;
+                   SrcU: PByte; SrcStrideU: Integer;
+                   SrcV: PByte; SrcStrideV: Integer;
+                   SrcWidth, SrcHeight: Integer;
+                   DstY: PByte; DstStrideY: Integer;
+                   DstU: PByte; DstStrideU: Integer;
+                   DstV: PByte; DstStrideV: Integer;
+                   DstWidth, DstHeight, Filtering: Integer): Integer; cdecl;
+function I420Scale_16(SrcY: PWord; SrcStrideY: Integer;
+                      SrcU: PWord; SrcStrideU: Integer;
+                      SrcV: PWord; SrcStrideV: Integer;
+                      SrcWidth, SrcHeight: Integer;
+                      DstY: PWord; DstStrideY: Integer;
+                      DstU: PWord; DstStrideU: Integer;
+                      DstV: PWord; DstStrideV: Integer;
+                      DstWidth, DstHeight, Filtering: Integer): Integer; cdecl;
 //----- Comparison / quality ----------------------------------------------------
 function I420Psnr(SrcYa: PByte; StrideYa: Integer;
                   SrcUa: PByte; StrideUa: Integer;
@@ -346,6 +361,8 @@ function ARGBRotate(SrcARGB: PByte; SrcStrideARGB: Integer; DstARGB: PByte; DstS
 function ARGBMirror(SrcARGB: PByte; SrcStrideARGB: Integer; DstARGB: PByte; DstStrideARGB: Integer; Width, Height: Integer): Integer; cdecl; external name '_ARGBMirror';
 function ARGBScale(SrcARGB: PByte; SrcStrideARGB: Integer; SrcWidth, SrcHeight: Integer; DstARGB: PByte; DstStrideARGB: Integer; DstWidth, DstHeight: Integer; Filtering: Integer): Integer; cdecl; external name '_ARGBScale';
 function ScalePlane(Src: PByte; SrcStride, SrcWidth, SrcHeight: Integer; Dst: PByte; DstStride, DstWidth, DstHeight, Filtering: Integer): Integer; cdecl; external name '_ScalePlane';
+function I420Scale(SrcY: PByte; SrcStrideY: Integer; SrcU: PByte; SrcStrideU: Integer; SrcV: PByte; SrcStrideV: Integer; SrcWidth, SrcHeight: Integer; DstY: PByte; DstStrideY: Integer; DstU: PByte; DstStrideU: Integer; DstV: PByte; DstStrideV: Integer; DstWidth, DstHeight, Filtering: Integer): Integer; cdecl; external name '_I420Scale';
+function I420Scale_16(SrcY: PWord; SrcStrideY: Integer; SrcU: PWord; SrcStrideU: Integer; SrcV: PWord; SrcStrideV: Integer; SrcWidth, SrcHeight: Integer; DstY: PWord; DstStrideY: Integer; DstU: PWord; DstStrideU: Integer; DstV: PWord; DstStrideV: Integer; DstWidth, DstHeight, Filtering: Integer): Integer; cdecl; external name '_I420Scale_16';
 function I420Psnr(SrcYa: PByte; StrideYa: Integer; SrcUa: PByte; StrideUa: Integer; SrcVa: PByte; StrideVa: Integer; SrcYb: PByte; StrideYb: Integer; SrcUb: PByte; StrideUb: Integer; SrcVb: PByte; StrideVb: Integer; Width, Height: Integer): Double; cdecl; external name '_I420Psnr';
 function CalcFramePsnr(SrcA: PByte; StrideA: Integer; SrcB: PByte; StrideB: Integer; Width, Height: Integer): Double; cdecl; external name '_CalcFramePsnr';
 function HashDjb2(Src: PByte; Count: UInt64; Seed: Cardinal): Cardinal; cdecl; external name '_HashDjb2';
@@ -391,6 +408,8 @@ function ARGBRotate(SrcARGB: PByte; SrcStrideARGB: Integer; DstARGB: PByte; DstS
 function ARGBMirror(SrcARGB: PByte; SrcStrideARGB: Integer; DstARGB: PByte; DstStrideARGB: Integer; Width, Height: Integer): Integer; cdecl; external name 'ARGBMirror';
 function ARGBScale(SrcARGB: PByte; SrcStrideARGB: Integer; SrcWidth, SrcHeight: Integer; DstARGB: PByte; DstStrideARGB: Integer; DstWidth, DstHeight: Integer; Filtering: Integer): Integer; cdecl; external name 'ARGBScale';
 function ScalePlane(Src: PByte; SrcStride, SrcWidth, SrcHeight: Integer; Dst: PByte; DstStride, DstWidth, DstHeight, Filtering: Integer): Integer; cdecl; external name 'ScalePlane';
+function I420Scale(SrcY: PByte; SrcStrideY: Integer; SrcU: PByte; SrcStrideU: Integer; SrcV: PByte; SrcStrideV: Integer; SrcWidth, SrcHeight: Integer; DstY: PByte; DstStrideY: Integer; DstU: PByte; DstStrideU: Integer; DstV: PByte; DstStrideV: Integer; DstWidth, DstHeight, Filtering: Integer): Integer; cdecl; external name 'I420Scale';
+function I420Scale_16(SrcY: PWord; SrcStrideY: Integer; SrcU: PWord; SrcStrideU: Integer; SrcV: PWord; SrcStrideV: Integer; SrcWidth, SrcHeight: Integer; DstY: PWord; DstStrideY: Integer; DstU: PWord; DstStrideU: Integer; DstV: PWord; DstStrideV: Integer; DstWidth, DstHeight, Filtering: Integer): Integer; cdecl; external name 'I420Scale_16';
 function I420Psnr(SrcYa: PByte; StrideYa: Integer; SrcUa: PByte; StrideUa: Integer; SrcVa: PByte; StrideVa: Integer; SrcYb: PByte; StrideYb: Integer; SrcUb: PByte; StrideUb: Integer; SrcVb: PByte; StrideVb: Integer; Width, Height: Integer): Double; cdecl; external name 'I420Psnr';
 function CalcFramePsnr(SrcA: PByte; StrideA: Integer; SrcB: PByte; StrideB: Integer; Width, Height: Integer): Double; cdecl; external name 'CalcFramePsnr';
 function HashDjb2(Src: PByte; Count: UInt64; Seed: Cardinal): Cardinal; cdecl; external name 'HashDjb2';
